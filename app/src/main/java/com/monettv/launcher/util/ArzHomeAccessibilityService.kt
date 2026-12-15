@@ -56,7 +56,14 @@ class ArzHomeAccessibilityService : AccessibilityService() {
             "com.android.tv.launcher",
             "com.xiaomi.mitv.tvhome",
             "com.tcl.cyberui",
-            "com.android.launcher3"
+            "com.android.launcher3",
+            "com.droidlogic.launcher",
+            "com.amlogic.launcher",
+            "com.hisilicon.launcher",
+            "com.realtek.launcher",
+            "com.skyworth.launcher",
+            "com.zte.iptvclient.android.launcher",
+            "com.mediatek.wwtv.tvcenter"
         )
 
         fun isEnabled(context: Context): Boolean = runCatching {

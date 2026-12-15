@@ -42,6 +42,17 @@ enum class LauncherScreen {
     SETTINGS
 }
 
+enum class PinPromptMode {
+    LAUNCH_APP,
+    SETUP_AND_LOCK,
+    UNLOCK_APP
+}
+
+data class PinPromptRequest(
+    val app: AppItem,
+    val mode: PinPromptMode
+)
+
 data class LauncherUiState(
     val isLoading: Boolean = true,
     val allApps: List<AppItem> = emptyList(),
@@ -56,7 +67,7 @@ data class LauncherUiState(
     val qrServerUrl: String = "",
     val isScreensaverActive: Boolean = false,
     val selectedAppForMenu: AppItem? = null,
-    val pendingPinApp: AppItem? = null,
+    val pendingPinRequest: PinPromptRequest? = null,
     val drawerSearchQuery: String = "",
     val showHiddenInDrawer: Boolean = false,
     val statusToast: String? = null,
@@ -138,7 +149,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val qrUrlFlow = MutableStateFlow("")
     private val screensaverFlow = MutableStateFlow(false)
     private val selectedAppFlow = MutableStateFlow<AppItem?>(null)
-    private val pendingPinAppFlow = MutableStateFlow<AppItem?>(null)
+    private val pendingPinRequestFlow = MutableStateFlow<PinPromptRequest?>(null)
     private val drawerSearchFlow = MutableStateFlow("")
     private val showHiddenFlow = MutableStateFlow(false)
     private val statusToastFlow = MutableStateFlow<String?>(null)
@@ -159,13 +170,13 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     private val extraFlow = combine(
-        pendingPinAppFlow,
+        pendingPinRequestFlow,
         drawerSearchFlow,
         showHiddenFlow,
         weatherFlow,
         statusToastFlow
-    ) { pinApp, q, hid, weather, toast ->
-        ExtraBundle(pinApp, q, hid, weather, toast)
+    ) { pinReq, q, hid, weather, toast ->
+        ExtraBundle(pinReq, q, hid, weather, toast)
     }
 
     val uiState: StateFlow<LauncherUiState> = combine(
@@ -204,7 +215,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         state.copy(
             isLoading = isLoadingFlow.value,
             tvInputs = tvInputsFlow.value,
-            pendingPinApp = ex.pendingPinApp,
+            pendingPinRequest = ex.pendingPinRequest,
             drawerSearchQuery = ex.searchQuery,
             showHiddenInDrawer = ex.showHidden,
             weather = ex.weather,
@@ -371,8 +382,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             closeQrTransfer()
             return true
         }
-        if (pendingPinAppFlow.value != null) {
-            pendingPinAppFlow.value = null
+        if (pendingPinRequestFlow.value != null) {
+            pendingPinRequestFlow.value = null
             return true
         }
         if (selectedAppFlow.value != null) {
@@ -398,25 +409,72 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun requestLaunchApp(app: AppItem) {
         val prefs = uiState.value.preferences
         if (prefs.lockedPackages.contains(app.packageName)) {
-            pendingPinAppFlow.value = app
+            pendingPinRequestFlow.value = PinPromptRequest(app, PinPromptMode.LAUNCH_APP)
         } else {
             launchAppDirect(app)
         }
     }
 
-    fun verifyPinAndLaunch(enteredPin: String): Boolean {
-        val app = pendingPinAppFlow.value ?: return false
-        val correct = uiState.value.preferences.pinCode
-        if (enteredPin == correct) {
-            pendingPinAppFlow.value = null
-            launchAppDirect(app)
-            return true
+    fun requestToggleLockApp(app: AppItem) {
+        val prefs = uiState.value.preferences
+        if (prefs.lockedPackages.contains(app.packageName)) {
+            pendingPinRequestFlow.value = PinPromptRequest(app, PinPromptMode.UNLOCK_APP)
+        } else if (!prefs.isPinConfigured && prefs.pinCode == "0000") {
+            pendingPinRequestFlow.value = PinPromptRequest(app, PinPromptMode.SETUP_AND_LOCK)
+        } else {
+            updatePrefs { p ->
+                p.copy(lockedPackages = p.lockedPackages + app.packageName)
+            }
+            showToast("Aplikasi dikunci dengan PIN.")
         }
-        return false
+    }
+
+    fun submitPinPrompt(enteredPin: String): Boolean {
+        val req = pendingPinRequestFlow.value ?: return false
+        val prefs = uiState.value.preferences
+        return when (req.mode) {
+            PinPromptMode.LAUNCH_APP -> {
+                if (enteredPin == prefs.pinCode) {
+                    pendingPinRequestFlow.value = null
+                    launchAppDirect(req.app)
+                    true
+                } else {
+                    false
+                }
+            }
+            PinPromptMode.SETUP_AND_LOCK -> {
+                if (enteredPin.length == 4 && enteredPin.all { it.isDigit() }) {
+                    pendingPinRequestFlow.value = null
+                    updatePrefs { p ->
+                        p.copy(
+                            pinCode = enteredPin,
+                            isPinConfigured = true,
+                            lockedPackages = p.lockedPackages + req.app.packageName
+                        )
+                    }
+                    showToast("PIN disimpan & aplikasi dikunci.")
+                    true
+                } else {
+                    false
+                }
+            }
+            PinPromptMode.UNLOCK_APP -> {
+                if (enteredPin == prefs.pinCode) {
+                    pendingPinRequestFlow.value = null
+                    updatePrefs { p ->
+                        p.copy(lockedPackages = p.lockedPackages - req.app.packageName)
+                    }
+                    showToast("Kunci aplikasi dibuka.")
+                    true
+                } else {
+                    false
+                }
+            }
+        }
     }
 
     fun dismissPinPrompt() {
-        pendingPinAppFlow.value = null
+        pendingPinRequestFlow.value = null
     }
 
     private fun launchAppDirect(app: AppItem) {
@@ -493,7 +551,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun setPinCode(newPin: String) {
         if (newPin.length == 4 && newPin.all { it.isDigit() }) {
-            updatePrefs { it.copy(pinCode = newPin) }
+            updatePrefs { it.copy(pinCode = newPin, isPinConfigured = true) }
             showToast("PIN berhasil diperbarui.")
         }
     }
@@ -732,7 +790,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     )
 
     private data class ExtraBundle(
-        val pendingPinApp: AppItem?,
+        val pendingPinRequest: PinPromptRequest?,
         val searchQuery: String,
         val showHidden: Boolean,
         val weather: WeatherInfo?,

@@ -583,10 +583,7 @@ fun QrTransferDialog(
 
     Dialog(onDismissRequest = onDismiss) {
         ProvideTvScaledDensity {
-        Surface(
-            shape = RoundedCornerShape(26.dp),
-            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.97f),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
+        FrostedGlassDialogSurface(
             modifier = Modifier.width(460.dp)
         ) {
             Column(
@@ -594,11 +591,11 @@ fun QrTransferDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.padding(26.dp)
             ) {
-                Text("Kirim Wallpaper dari HP", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
+                Text("Kirim Wallpaper dari HP", style = MaterialTheme.typography.headlineMedium, color = Color.White)
                 Text(
                     text = "Scan QR Code di bawah pakai kamera HP (pastikan HP & STB di Wi-Fi yang sama). Bisa kirim Wallpaper, Screensaver, atau Backup JSON.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = Color.White.copy(alpha = 0.75f),
                     textAlign = TextAlign.Center
                 )
 
@@ -630,79 +627,177 @@ fun QrTransferDialog(
 @Composable
 fun PinPromptDialog(
     appName: String,
+    mode: com.monettv.launcher.PinPromptMode = com.monettv.launcher.PinPromptMode.LAUNCH_APP,
     onVerify: (String) -> Boolean,
     onDismiss: () -> Unit
 ) {
     var entered by remember { mutableStateOf("") }
     var isError by remember { mutableStateOf(false) }
 
-    Dialog(onDismissRequest = onDismiss) {
+    val title = when (mode) {
+        com.monettv.launcher.PinPromptMode.SETUP_AND_LOCK -> "Buat PIN 4 Digit"
+        com.monettv.launcher.PinPromptMode.UNLOCK_APP -> "Buka Kunci $appName"
+        com.monettv.launcher.PinPromptMode.LAUNCH_APP -> "PIN untuk $appName"
+    }
+    val subtitle = when (mode) {
+        com.monettv.launcher.PinPromptMode.SETUP_AND_LOCK -> "PIN ini akan dipakai untuk mengunci $appName"
+        com.monettv.launcher.PinPromptMode.UNLOCK_APP -> "Masukkan PIN 4 digit untuk membuka kunci"
+        com.monettv.launcher.PinPromptMode.LAUNCH_APP -> null
+    }
+
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = onDismiss,
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+    ) {
         ProvideTvScaledDensity {
-        Surface(
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.97f),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
-            modifier = Modifier.width(340.dp)
-        ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.padding(22.dp)
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.fillMaxSize()
             ) {
-                Icon(Icons.Rounded.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(30.dp))
-                Text("PIN untuk $appName", style = MaterialTheme.typography.titleLarge)
-
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    repeat(4) { i ->
-                        Box(
-                            modifier = Modifier
-                                .size(14.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    if (i < entered.length) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
-                                )
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = Color(0xFF14181F).copy(alpha = 0.92f),
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.24f)),
+                    modifier = Modifier.width(296.dp)
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 22.dp, vertical = 20.dp)
+                    ) {
+                        Icon(
+                            Icons.Rounded.Lock,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(28.dp)
                         )
-                    }
-                }
+                        Text(
+                            title,
+                            style = MaterialTheme.typography.titleLarge,
+                            color = Color.White,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                        )
+                        if (subtitle != null) {
+                            Text(
+                                subtitle,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = Color.White.copy(alpha = 0.72f),
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            )
+                        }
 
-                if (isError) {
-                    Text("PIN salah! (Default: 0000)", style = MaterialTheme.typography.labelMedium, color = Color(0xFFF87171))
-                }
-
-                val rows = listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9"), listOf("C", "0", "←"))
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    rows.forEach { row ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            row.forEach { key ->
-                                TvActionPill(
-                                    label = key,
-                                    onClick = {
-                                        isError = false
-                                        when (key) {
-                                            "C" -> entered = ""
-                                            "←" -> if (entered.isNotEmpty()) entered = entered.dropLast(1)
-                                            else -> if (entered.length < 4) {
-                                                entered += key
-                                                if (entered.length == 4) {
-                                                    if (!onVerify(entered)) {
-                                                        isError = true
-                                                        entered = ""
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                            modifier = Modifier.padding(vertical = 4.dp)
+                        ) {
+                            repeat(4) { i ->
+                                val filled = i < entered.length
+                                Box(
+                                    modifier = Modifier
+                                        .size(14.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            if (filled) MaterialTheme.colorScheme.primary
+                                            else Color.White.copy(alpha = 0.16f)
+                                        )
+                                        .border(
+                                            width = 1.dp,
+                                            color = if (filled) Color.White else Color.White.copy(alpha = 0.38f),
+                                            shape = CircleShape
+                                        )
                                 )
                             }
                         }
+
+                        if (isError) {
+                            Text(
+                                "PIN salah!",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = Color(0xFFF87171)
+                            )
+                        }
+
+                        val rows = listOf(
+                            listOf("1", "2", "3"),
+                            listOf("4", "5", "6"),
+                            listOf("7", "8", "9"),
+                            listOf("C", "0", "←")
+                        )
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            rows.forEach { row ->
+                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    row.forEach { key ->
+                                        PinKeypadButton(
+                                            label = key,
+                                            onClick = {
+                                                isError = false
+                                                when (key) {
+                                                    "C" -> entered = ""
+                                                    "←" -> if (entered.isNotEmpty()) entered = entered.dropLast(1)
+                                                    else -> if (entered.length < 4) {
+                                                        entered += key
+                                                        if (entered.length == 4) {
+                                                            if (!onVerify(entered)) {
+                                                                isError = true
+                                                                entered = ""
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        Spacer(Modifier.height(2.dp))
+                        TvActionPill(label = "Batal", onClick = onDismiss)
                     }
                 }
-
-                TvActionPill(label = "Batal", onClick = onDismiss)
             }
         }
-        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun PinKeypadButton(
+    label: String,
+    onClick: () -> Unit
+) {
+    var isFocused by remember { mutableStateOf(false) }
+    val bg by animateColorAsState(
+        targetValue = if (isFocused) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.12f),
+        label = "pinKeyBg"
+    )
+    val contentColor = if (isFocused) MaterialTheme.colorScheme.onPrimary else Color.White
+
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(width = 64.dp, height = 44.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(bg)
+            .border(
+                width = if (isFocused) 2.dp else 1.dp,
+                color = if (isFocused) Color.White else Color.White.copy(alpha = 0.18f),
+                shape = RoundedCornerShape(14.dp)
+            )
+            .onFocusChanged { isFocused = it.isFocused }
+            .combinedClickable(onClick = onClick)
+            .focusable()
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.titleMedium,
+            color = contentColor
+        )
     }
 }
 
@@ -988,29 +1083,26 @@ fun OnboardingPermissionsDialog(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.72f))
+                    .background(Color.Black.copy(alpha = 0.56f))
             ) {
-                Surface(
-                    shape = RoundedCornerShape(26.dp),
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
+                FrostedGlassDialogSurface(
                     modifier = Modifier.width(520.dp)
                 ) {
                     Column(
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(9.dp),
                         modifier = Modifier
                             .verticalScroll(rememberScrollState())
                             .padding(24.dp)
                     ) {
                         Text(
-                            text = "Izin Wajib ARZ Launcher",
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = MaterialTheme.colorScheme.primary
+                            text = "Izin ARZ Launcher",
+                            style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                            color = Color.White
                         )
                         Text(
-                            text = "Aktifkan semua izin berikut agar launcher, cuaca, musik, dan tombol Home di STB berjalan penuh. Tidak dapat dilewati sebelum semua aktif.",
+                            text = "Aktifkan izin berikut agar cuaca, musik, dan tombol Home di STB berjalan optimal.",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = Color.White.copy(alpha = 0.72f)
                         )
 
                         PermissionStatusRow(
@@ -1035,15 +1127,9 @@ fun OnboardingPermissionsDialog(
                             icon = Icons.Rounded.Settings,
                             label = "4. Home Accessibility (Kunci Tombol Home)",
                             granted = permissions.homeAccessibility,
+                            optional = true,
                             onClick = onGrantHomeAccessibility
                         )
-                        if (!permissions.homeAccessibility) {
-                            DialogMenuRow(
-                                icon = Icons.Rounded.Settings,
-                                label = "   ↳ Gagal On / Dibatasi? Buka Info Aplikasi (⋮ → Izinkan setelan terbatas)",
-                                onClick = onOpenAppInfo
-                            )
-                        }
                         PermissionStatusRow(
                             icon = Icons.Rounded.Settings,
                             label = "5. Jadikan Launcher Utama (Default Home)",
@@ -1107,24 +1193,21 @@ private fun PermissionStatusRow(
     icon: ImageVector,
     label: String,
     granted: Boolean,
+    optional: Boolean = false,
     onClick: () -> Unit
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val bg by animateColorAsState(
         targetValue = when {
-            isFocused -> MaterialTheme.colorScheme.primary
-            granted -> Color(0xFF14532D).copy(alpha = 0.28f)
-            else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+            isFocused -> Color.White.copy(alpha = 0.24f)
+            granted -> Color(0xFF14532D).copy(alpha = 0.34f)
+            else -> Color.White.copy(alpha = 0.08f)
         },
         label = "permRowBg"
     )
-    val fg by animateColorAsState(
-        targetValue = if (isFocused) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-        label = "permRowFg"
-    )
     val statusColor = when {
-        isFocused -> MaterialTheme.colorScheme.onPrimary
         granted -> Color(0xFF4ADE80)
+        optional -> Color(0xFF93C5FD)
         else -> Color(0xFFFBBF24)
     }
 
@@ -1136,8 +1219,12 @@ private fun PermissionStatusRow(
             .clip(RoundedCornerShape(14.dp))
             .background(bg)
             .border(
-                width = 1.dp,
-                color = if (granted && !isFocused) Color(0xFF4ADE80).copy(alpha = 0.35f) else Color.Transparent,
+                width = if (isFocused) 1.5.dp else 1.dp,
+                color = when {
+                    isFocused -> Color.White
+                    granted -> Color(0xFF4ADE80).copy(alpha = 0.35f)
+                    else -> Color.White.copy(alpha = 0.12f)
+                },
                 shape = RoundedCornerShape(14.dp)
             )
             .onFocusChanged { isFocused = it.isFocused }
@@ -1145,11 +1232,11 @@ private fun PermissionStatusRow(
             .focusable()
             .padding(horizontal = 14.dp, vertical = 10.dp)
     ) {
-        Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(18.dp))
+        Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
         Text(
             text = label,
             style = MaterialTheme.typography.bodyMedium,
-            color = fg,
+            color = Color.White,
             modifier = Modifier.weight(1f)
         )
         Icon(
@@ -1159,7 +1246,11 @@ private fun PermissionStatusRow(
             modifier = Modifier.size(16.dp)
         )
         Text(
-            text = if (granted) "Aktif" else "Wajib",
+            text = when {
+                granted -> "Aktif"
+                optional -> "Opsional"
+                else -> "Wajib"
+            },
             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
             color = statusColor
         )

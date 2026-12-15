@@ -98,6 +98,7 @@ class LauncherPreferencesRepository(private val context: Context) {
 
             obj.put("recentPackages", JSONArray(p.recentPackages))
             obj.put("pinCode", p.pinCode)
+            obj.put("isPinConfigured", p.isPinConfigured)
             obj.put("lockedPackages", JSONArray(p.lockedPackages.toList()))
 
             val rowsArr = JSONArray()
@@ -220,6 +221,7 @@ class LauncherPreferencesRepository(private val context: Context) {
                 renamedApps = renamed,
                 recentPackages = obj.optJSONArray("recentPackages").toStringList(),
                 pinCode = obj.optString("pinCode", defaults.pinCode),
+                isPinConfigured = obj.optBoolean("isPinConfigured", obj.optString("pinCode", defaults.pinCode) != "0000"),
                 lockedPackages = obj.optJSONArray("lockedPackages").toStringList().toSet(),
                 homeRows = finalRows,
                 showGreeting = obj.optBoolean("showGreeting", defaults.showGreeting),

@@ -208,44 +208,48 @@ fun rememberTvCardKeyHandler(
     onLongClick: () -> Unit
 ): (androidx.compose.ui.input.key.KeyEvent) -> Boolean {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    var longPressJob by remember { mutableStateOf<Job?>(null) }
-    var longPressTriggered by remember { mutableStateOf(false) }
+    var pendingClickJob by remember { mutableStateOf<Job?>(null) }
 
     return { keyEvent ->
         val native = keyEvent.nativeKeyEvent
         val code = native.keyCode
         val isSelectKey = code == KeyEvent.KEYCODE_DPAD_CENTER ||
             code == KeyEvent.KEYCODE_ENTER ||
-            code == KeyEvent.KEYCODE_NUMPAD_ENTER
+            code == KeyEvent.KEYCODE_NUMPAD_ENTER ||
+            code == KeyEvent.KEYCODE_BUTTON_A
 
-        if (keyEvent.type == KeyEventType.KeyUp &&
-            (code == KeyEvent.KEYCODE_MENU || code == KeyEvent.KEYCODE_BOOKMARK)
-        ) {
+        val isMenuKey = code == KeyEvent.KEYCODE_MENU ||
+            code == KeyEvent.KEYCODE_BOOKMARK ||
+            code == KeyEvent.KEYCODE_INFO ||
+            code == KeyEvent.KEYCODE_GUIDE ||
+            code == KeyEvent.KEYCODE_BUTTON_X ||
+            code == KeyEvent.KEYCODE_BUTTON_Y
+
+        if (keyEvent.type == KeyEventType.KeyUp && isMenuKey) {
+            pendingClickJob?.cancel()
+            pendingClickJob = null
             onLongClick()
             true
         } else if (isSelectKey) {
             when (keyEvent.type) {
                 KeyEventType.KeyDown -> {
-                    if (native.repeatCount == 0 && longPressJob == null) {
-                        longPressTriggered = false
-                        longPressJob = scope.launch {
-                            delay(450L)
-                            longPressTriggered = true
+                    if (native.repeatCount == 0) {
+                        if (pendingClickJob != null) {
+                            // Double click detected within 280ms -> open App Action Menu
+                            pendingClickJob?.cancel()
+                            pendingClickJob = null
                             onLongClick()
+                        } else {
+                            pendingClickJob = scope.launch {
+                                delay(280L)
+                                pendingClickJob = null
+                                onClick()
+                            }
                         }
                     }
                     true
                 }
-                KeyEventType.KeyUp -> {
-                    longPressJob?.cancel()
-                    longPressJob = null
-                    if (longPressTriggered) {
-                        longPressTriggered = false
-                    } else {
-                        onClick()
-                    }
-                    true
-                }
+                KeyEventType.KeyUp -> true
                 else -> false
             }
         } else {
@@ -265,6 +269,7 @@ fun TvAppCard(
     isPinned: Boolean = false,
     isHidden: Boolean = false,
     isLocked: Boolean = false,
+    onFocus: () -> Unit = {},
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -308,10 +313,16 @@ fun TvAppCard(
                     else Color.Transparent
                 )
                 .border(BorderStroke(2.dp, borderColor), shape)
-                .onFocusChanged { isFocused = it.isFocused }
+                .onFocusChanged {
+                    isFocused = it.isFocused
+                    if (it.isFocused) onFocus()
+                }
                 .onPreviewKeyEvent(cardKeyHandler)
-                .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-                .focusable()
+                .combinedClickable(
+                    onClick = onClick,
+                    onDoubleClick = onLongClick,
+                    onLongClick = onLongClick
+                )
         ) {
             if (iconShape == IconShape.TV_BANNER && app.banner != null) {
                 DrawableImage(
@@ -518,10 +529,7 @@ fun AppActionDialog(
     val openedAtMs = remember { System.currentTimeMillis() }
 
     Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
+        FrostedGlassDialogSurface(
             modifier = Modifier
                 .width(440.dp)
                 .onPreviewKeyEvent { keyEvent ->
@@ -547,8 +555,8 @@ fun AppActionDialog(
                             .clip(RoundedCornerShape(12.dp))
                     )
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(currentLabel, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(app.packageName, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                        Text(currentLabel, style = MaterialTheme.typography.titleLarge, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(app.packageName, style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.65f), maxLines = 1)
                     }
                 }
 
@@ -616,6 +624,32 @@ fun AppActionDialog(
     }
 }
 
+@Composable
+fun FrostedGlassDialogSurface(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = Color(0xFF1A1F26).copy(alpha = 0.56f),
+        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.24f)),
+        modifier = modifier
+    ) {
+        Box(
+            modifier = Modifier.background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = 0.14f),
+                        Color.Black.copy(alpha = 0.24f)
+                    )
+                )
+            )
+        ) {
+            content()
+        }
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun DialogMenuRow(
@@ -625,12 +659,8 @@ fun DialogMenuRow(
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val bg by animateColorAsState(
-        targetValue = if (isFocused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+        targetValue = if (isFocused) Color.White.copy(alpha = 0.24f) else Color.White.copy(alpha = 0.08f),
         label = "menuRowBg"
-    )
-    val fg by animateColorAsState(
-        targetValue = if (isFocused) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-        label = "menuRowFg"
     )
 
     Row(
@@ -638,14 +668,19 @@ fun DialogMenuRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(14.dp))
             .background(bg)
+            .border(
+                width = if (isFocused) 1.5.dp else 1.dp,
+                color = if (isFocused) Color.White else Color.White.copy(alpha = 0.12f),
+                shape = RoundedCornerShape(14.dp)
+            )
             .onFocusChanged { isFocused = it.isFocused }
             .combinedClickable(onClick = onClick)
             .focusable()
             .padding(horizontal = 14.dp, vertical = 10.dp)
     ) {
-        Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(19.dp))
-        Text(label, style = MaterialTheme.typography.titleMedium, color = fg)
+        Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(19.dp))
+        Text(label, style = MaterialTheme.typography.titleMedium, color = Color.White)
     }
 }

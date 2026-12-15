@@ -475,8 +475,11 @@ private fun DockAppIcon(
                 onFocusChange(it.isFocused)
             }
             .onPreviewKeyEvent(cardKeyHandler)
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .focusable()
+            .combinedClickable(
+                onClick = onClick,
+                onDoubleClick = onLongClick,
+                onLongClick = onLongClick
+            )
     ) {
         DrawableImage(
             drawable = app.icon ?: app.banner,

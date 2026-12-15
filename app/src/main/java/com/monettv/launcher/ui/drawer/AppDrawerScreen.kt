@@ -74,6 +74,7 @@ fun AppDrawerScreen(
 ) {
     val prefs = state.preferences
     var activeFolderId by remember { mutableStateOf<String?>(null) }
+    var lastFocusedApp by remember { mutableStateOf<AppItem?>(null) }
 
     val appsToDisplay = remember(state.drawerApps, activeFolderId, prefs.folders) {
         if (activeFolderId == null) {
@@ -105,10 +106,11 @@ fun AppDrawerScreen(
         verticalArrangement = Arrangement.spacedBy(22.dp),
         modifier = Modifier.fillMaxSize()
     ) {
-        // Clean Header: Back to Home button only
+        // Clean Header: Back to Home + App Options shortcut
         item(key = "drawer_header") {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 TvActionPill(
@@ -135,6 +137,7 @@ fun AppDrawerScreen(
                             AppGridRow(
                                 rowApps = chunkedFavorites[rowIndex],
                                 state = state,
+                                onFocusApp = { lastFocusedApp = it },
                                 onLaunchApp = onLaunchApp,
                                 onAppMenu = onAppMenu
                             )
@@ -209,6 +212,7 @@ fun AppDrawerScreen(
                         AppGridRow(
                             rowApps = chunkedApps[rowIndex],
                             state = state,
+                            onFocusApp = { lastFocusedApp = it },
                             onLaunchApp = onLaunchApp,
                             onAppMenu = onAppMenu
                         )
@@ -224,6 +228,7 @@ fun AppDrawerScreen(
 private fun AppGridRow(
     rowApps: List<AppItem>,
     state: LauncherUiState,
+    onFocusApp: (AppItem) -> Unit,
     onLaunchApp: (AppItem) -> Unit,
     onAppMenu: (AppItem) -> Unit
 ) {
@@ -245,6 +250,7 @@ private fun AppGridRow(
                     isPinned = prefs.pinnedPackages.contains(app.packageName),
                     isHidden = prefs.hiddenPackages.contains(app.packageName),
                     isLocked = prefs.lockedPackages.contains(app.packageName),
+                    onFocus = { onFocusApp(app) },
                     onClick = { onLaunchApp(app) },
                     onLongClick = { onAppMenu(app) }
                 )

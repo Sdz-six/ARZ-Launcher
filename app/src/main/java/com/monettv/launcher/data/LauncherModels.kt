@@ -231,6 +231,7 @@ data class LauncherPreferences(
     val renamedApps: Map<String, String> = emptyMap(),
     val recentPackages: List<String> = emptyList(),
     val pinCode: String = "0000",
+    val isPinConfigured: Boolean = false,
     val lockedPackages: Set<String> = emptySet(),
     // Home Rows
     val homeRows: List<HomeRowConfig> = HomeRowIds.defaults,

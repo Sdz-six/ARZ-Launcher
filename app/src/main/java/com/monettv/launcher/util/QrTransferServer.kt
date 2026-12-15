@@ -460,7 +460,7 @@ class QrTransferServer(
                   <h2>Contact</h2>
                   <p class="desc">Ada masukan, saran fitur, atau laporan bug? Hubungi developer ARZ Launcher melalui email di bawah.</p>
 
-                  <a class="btn" href="mailto:arzlauncher@gmail.com">arzlauncher@gmail.com</a>
+                  <a class="btn" href="https://mail.google.com/mail/?view=cm&to=sidzzzjago@gmail.com" target="_blank" rel="noopener">sidzzzjago@gmail.com</a>
                 </div>
 
                 <!-- Halaman 5: Dukungan -->
@@ -469,7 +469,7 @@ class QrTransferServer(
                   <h2>Dukungan</h2>
                   <p class="desc">Terima kasih telah memakai ARZ Launcher! Dukungan Anda membantu pengembangan fitur baru ke depannya.</p>
 
-                  <a class="btn" href="https://sociabuzz.com/arzlauncher/tribe" target="_blank" rel="noopener">Dukung via SociaBuzz</a>
+                  <a class="btn" href="https://sociabuzz.com/sidzsz/tribe" target="_blank" rel="noopener">Dukung via SociaBuzz</a>
                 </div>
               </div>
 

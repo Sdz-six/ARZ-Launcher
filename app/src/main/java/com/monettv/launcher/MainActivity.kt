@@ -285,7 +285,7 @@ class MainActivity : ComponentActivity() {
                             onOpen = { viewModel.requestLaunchApp(app) },
                             onTogglePin = { viewModel.togglePin(app.packageName) },
                             onToggleHide = { viewModel.toggleHide(app.packageName) },
-                            onToggleLock = { viewModel.toggleLockApp(app.packageName) },
+                            onToggleLock = { viewModel.requestToggleLockApp(app) },
                             onRename = { name -> viewModel.renameApp(app.packageName, name) },
                             onToggleFolder = { fid -> viewModel.toggleAppInFolder(fid, app.packageName) },
                             onAppInfo = { viewModel.openAppInfo(app) },
@@ -294,10 +294,11 @@ class MainActivity : ComponentActivity() {
                     }
 
                     // Per-App PIN Lock Dialog
-                    state.pendingPinApp?.let { app ->
+                    state.pendingPinRequest?.let { req ->
                         PinPromptDialog(
-                            appName = state.displayLabel(app),
-                            onVerify = viewModel::verifyPinAndLaunch,
+                            appName = state.displayLabel(req.app),
+                            mode = req.mode,
+                            onVerify = viewModel::submitPinPrompt,
                             onDismiss = viewModel::dismissPinPrompt
                         )
                     }
