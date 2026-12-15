@@ -11,7 +11,44 @@
 
 > If you enjoy **ARZ Launcher**, please consider giving this repository a **⭐ Star** to support future updates!
 
+<br/>
+
+<img src="screenshots/Screenshot_1797341073.png" alt="ARZ Launcher Home Screen" width="100%"/>
+
 </div>
+
+---
+
+## 📸 Screenshots
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="screenshots/Screenshot_1797341210.png" alt="Frosted Glass Control Panel"/><br/>
+      <sub><b>Frosted Glass Control Panel</b></sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="screenshots/Screenshot_1797341197.png" alt="Customization & Language Settings"/><br/>
+      <sub><b>Customization &amp; Language Settings</b></sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="screenshots/Screenshot_1797341249.png" alt="Favorites & All Apps Drawer"/><br/>
+      <sub><b>Favorites &amp; All Apps Drawer</b></sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="screenshots/Screenshot_1797341228.png" alt="Recent Apps & RAM Monitor"/><br/>
+      <sub><b>Recent Apps &amp; RAM Monitor</b></sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" colspan="2">
+      <img src="screenshots/Screenshot_1797340507.png" alt="Ambient Screensaver" width="70%"/><br/>
+      <sub><b>Ambient Screensaver</b></sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
