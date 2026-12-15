@@ -285,7 +285,7 @@ fun ControlPanelSheet(
                             )
                             ControlCircleButton(
                                 icon = Icons.Rounded.Wifi,
-                                label = "Jaringan",
+                                label = com.monettv.launcher.ui.theme.s("Network", "Jaringan"),
                                 onClick = {
                                     onDismiss()
                                     onOpenSystemAction(Settings.ACTION_WIFI_SETTINGS)
@@ -293,7 +293,7 @@ fun ControlPanelSheet(
                             )
                             ControlCircleButton(
                                 icon = Icons.Rounded.Settings,
-                                label = "Setelan TV",
+                                label = com.monettv.launcher.ui.theme.s("TV Settings", "Setelan TV"),
                                 onClick = {
                                     onDismiss()
                                     onOpenSystemAction(Settings.ACTION_SETTINGS)
@@ -360,13 +360,13 @@ fun ControlPanelSheet(
                         ) {
                             GlassTileButton(
                                 icon = Icons.Rounded.Image,
-                                label = "Kustomisasi",
+                                label = com.monettv.launcher.ui.theme.s("Customize", "Kustomisasi"),
                                 onClick = onOpenSettings,
                                 modifier = Modifier.weight(1f)
                             )
                             GlassTileButton(
                                 icon = Icons.Rounded.QrCode2,
-                                label = "Pusat Control",
+                                label = com.monettv.launcher.ui.theme.s("Control Center", "Pusat Control"),
                                 onClick = onOpenQrTransfer,
                                 modifier = Modifier.weight(1f)
                             )
@@ -635,13 +635,13 @@ fun PinPromptDialog(
     var isError by remember { mutableStateOf(false) }
 
     val title = when (mode) {
-        com.monettv.launcher.PinPromptMode.SETUP_AND_LOCK -> "Buat PIN 4 Digit"
-        com.monettv.launcher.PinPromptMode.UNLOCK_APP -> "Buka Kunci $appName"
-        com.monettv.launcher.PinPromptMode.LAUNCH_APP -> "PIN untuk $appName"
+        com.monettv.launcher.PinPromptMode.SETUP_AND_LOCK -> com.monettv.launcher.ui.theme.s("Create 4-Digit PIN", "Buat PIN 4 Digit")
+        com.monettv.launcher.PinPromptMode.UNLOCK_APP -> com.monettv.launcher.ui.theme.s("Unlock $appName", "Buka Kunci $appName")
+        com.monettv.launcher.PinPromptMode.LAUNCH_APP -> com.monettv.launcher.ui.theme.s("PIN for $appName", "PIN untuk $appName")
     }
     val subtitle = when (mode) {
-        com.monettv.launcher.PinPromptMode.SETUP_AND_LOCK -> "PIN ini akan dipakai untuk mengunci $appName"
-        com.monettv.launcher.PinPromptMode.UNLOCK_APP -> "Masukkan PIN 4 digit untuk membuka kunci"
+        com.monettv.launcher.PinPromptMode.SETUP_AND_LOCK -> com.monettv.launcher.ui.theme.s("This PIN will lock $appName", "PIN ini akan dipakai untuk mengunci $appName")
+        com.monettv.launcher.PinPromptMode.UNLOCK_APP -> com.monettv.launcher.ui.theme.s("Enter 4-digit PIN to unlock", "Masukkan PIN 4 digit untuk membuka kunci")
         com.monettv.launcher.PinPromptMode.LAUNCH_APP -> null
     }
 
@@ -713,7 +713,7 @@ fun PinPromptDialog(
 
                         if (isError) {
                             Text(
-                                "PIN salah!",
+                                com.monettv.launcher.ui.theme.s("Wrong PIN!", "PIN salah!"),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = Color(0xFFF87171)
                             )
@@ -757,7 +757,7 @@ fun PinPromptDialog(
                         }
 
                         Spacer(Modifier.height(2.dp))
-                        TvActionPill(label = "Batal", onClick = onDismiss)
+                        TvActionPill(label = com.monettv.launcher.ui.theme.s("Cancel", "Batal"), onClick = onDismiss)
                     }
                 }
             }

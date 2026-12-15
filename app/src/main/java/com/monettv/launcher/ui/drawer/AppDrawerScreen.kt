@@ -114,7 +114,7 @@ fun AppDrawerScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 TvActionPill(
-                    label = "Beranda",
+                    label = com.monettv.launcher.ui.theme.s("Home", "Beranda"),
                     icon = Icons.AutoMirrored.Rounded.ArrowBack,
                     onClick = onBack
                 )
@@ -127,7 +127,7 @@ fun AppDrawerScreen(
                 HomeRowIds.FAVORITES -> {
                     if (state.dockApps.isNotEmpty() && state.drawerSearchQuery.isBlank() && activeFolderId == null) {
                         item(key = "row_favorites_header") {
-                            Text(row.title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+                            Text(com.monettv.launcher.ui.theme.s("Favorites", "Favorit"), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
                         }
                         items(
                             count = chunkedFavorites.size,
@@ -153,7 +153,7 @@ fun AppDrawerScreen(
                                 LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                     item {
                                         TvActionPill(
-                                            label = "Semua",
+                                            label = com.monettv.launcher.ui.theme.s("All", "Semua"),
                                             selected = activeFolderId == null,
                                             onClick = { activeFolderId = null }
                                         )
@@ -198,7 +198,7 @@ fun AppDrawerScreen(
                         Text(
                             text = activeFolderId?.let { id ->
                                 "Folder: ${prefs.folders.firstOrNull { it.id == id }?.name ?: ""}"
-                            } ?: row.title,
+                            } ?: com.monettv.launcher.ui.theme.s("All Apps", "Semua Aplikasi"),
                             style = MaterialTheme.typography.titleLarge,
                             color = MaterialTheme.colorScheme.onSurface
                         )

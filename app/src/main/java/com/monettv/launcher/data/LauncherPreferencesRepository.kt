@@ -122,6 +122,7 @@ class LauncherPreferencesRepository(private val context: Context) {
             obj.put("clockOpacity", p.clockOpacity.toDouble())
             obj.put("clockPosition", p.clockPosition.name)
             obj.put("controlPanelSize", p.controlPanelSize.name)
+            obj.put("appLanguage", p.appLanguage.name)
             obj.put("hasCompletedOnboarding", p.hasCompletedOnboarding)
 
             obj.put("wallpaperPresetId", p.wallpaperPresetId)
@@ -235,6 +236,7 @@ class LauncherPreferencesRepository(private val context: Context) {
                 clockOpacity = obj.optDouble("clockOpacity", defaults.clockOpacity.toDouble()).toFloat(),
                 clockPosition = enumOrDefault(obj.optString("clockPosition"), defaults.clockPosition),
                 controlPanelSize = enumOrDefault(obj.optString("controlPanelSize"), defaults.controlPanelSize),
+                appLanguage = enumOrDefault(obj.optString("appLanguage"), defaults.appLanguage),
                 hasCompletedOnboarding = obj.optBoolean("hasCompletedOnboarding", defaults.hasCompletedOnboarding),
                 wallpaperPresetId = obj.optString("wallpaperPresetId", defaults.wallpaperPresetId),
                 customWallpaperUri = obj.optString("customWallpaperUri", "").takeIf { it.isNotBlank() && it != "null" },

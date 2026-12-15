@@ -562,15 +562,15 @@ fun AppActionDialog(
 
                 Spacer(modifier = Modifier.height(2.dp))
 
-                DialogMenuRow(Icons.Rounded.PushPin, if (isPinned) "Hapus dari Dock Favorit" else "Tambahkan ke Dock Favorit") {
+                DialogMenuRow(Icons.Rounded.PushPin, if (isPinned) com.monettv.launcher.ui.theme.s("Remove from Home Dock", "Hapus dari Dock Favorit") else com.monettv.launcher.ui.theme.s("Pin to Home Dock", "Tambahkan ke Dock Favorit")) {
                     onTogglePin()
                     onDismiss()
                 }
-                DialogMenuRow(if (isLocked) Icons.Rounded.LockOpen else Icons.Rounded.Lock, if (isLocked) "Buka Kunci PIN" else "Kunci dengan PIN") {
+                DialogMenuRow(if (isLocked) Icons.Rounded.LockOpen else Icons.Rounded.Lock, if (isLocked) com.monettv.launcher.ui.theme.s("Unlock PIN", "Buka Kunci PIN") else com.monettv.launcher.ui.theme.s("Lock with PIN", "Kunci dengan PIN")) {
                     onToggleLock()
                     onDismiss()
                 }
-                DialogMenuRow(Icons.Rounded.Edit, "Ubah Nama (Rename)") {
+                DialogMenuRow(Icons.Rounded.Edit, com.monettv.launcher.ui.theme.s("Rename", "Ubah Nama (Rename)")) {
                     showRenameInput = !showRenameInput
                 }
 
@@ -583,7 +583,7 @@ fun AppActionDialog(
                             value = renameText,
                             onValueChange = { renameText = it },
                             singleLine = true,
-                            placeholder = { Text("Nama baru...") },
+                            placeholder = { Text(com.monettv.launcher.ui.theme.s("New name...", "Nama baru...")) },
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedBorderColor = MaterialTheme.colorScheme.primary,
                                 focusedTextColor = MaterialTheme.colorScheme.onSurface,
@@ -591,7 +591,7 @@ fun AppActionDialog(
                             ),
                             modifier = Modifier.weight(1f)
                         )
-                        TvActionPill(label = "Simpan", onClick = {
+                        TvActionPill(label = com.monettv.launcher.ui.theme.s("Save", "Simpan"), onClick = {
                             onRename(renameText)
                             onDismiss()
                         })
@@ -613,12 +613,12 @@ fun AppActionDialog(
                     }
                 }
 
-                DialogMenuRow(if (isHidden) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff, if (isHidden) "Tampilkan Aplikasi" else "Sembunyikan Aplikasi") {
+                DialogMenuRow(if (isHidden) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff, if (isHidden) com.monettv.launcher.ui.theme.s("Show App", "Tampilkan Aplikasi") else com.monettv.launcher.ui.theme.s("Hide App", "Sembunyikan Aplikasi")) {
                     onToggleHide()
                     onDismiss()
                 }
-                DialogMenuRow(Icons.Rounded.Info, "Info Aplikasi (Android)", onClick = onAppInfo)
-                DialogMenuRow(Icons.Rounded.DeleteOutline, "Uninstall Aplikasi", onClick = onUninstall)
+                DialogMenuRow(Icons.Rounded.Info, com.monettv.launcher.ui.theme.s("App Info (Android)", "Info Aplikasi (Android)"), onClick = onAppInfo)
+                DialogMenuRow(Icons.Rounded.DeleteOutline, com.monettv.launcher.ui.theme.s("Uninstall App", "Uninstall Aplikasi"), onClick = onUninstall)
             }
         }
     }

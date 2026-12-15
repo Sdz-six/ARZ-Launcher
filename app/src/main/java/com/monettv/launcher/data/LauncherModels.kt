@@ -3,6 +3,11 @@ package com.monettv.launcher.data
 import android.graphics.drawable.Drawable
 import androidx.compose.ui.graphics.Color
 
+enum class AppLanguage(val label: String) {
+    EN("English"),
+    ID("Indonesia")
+}
+
 data class AppItem(
     val packageName: String,
     val label: String,
@@ -272,7 +277,8 @@ data class LauncherPreferences(
     val screensaverCustomUri: String? = null,
     val screensaverClockStyle: ScreensaverClockStyle = ScreensaverClockStyle.MINIMAL,
     val screensaverPosition: ScreensaverPosition = ScreensaverPosition.CENTER,
-    val autostartOnBoot: Boolean = true
+    val autostartOnBoot: Boolean = true,
+    val appLanguage: AppLanguage = AppLanguage.EN
 ) {
     val activeProfile: UserProfile
         get() = profiles.firstOrNull { it.id == activeProfileId } ?: profiles.first()

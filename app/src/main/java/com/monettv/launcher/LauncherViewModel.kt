@@ -552,8 +552,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun setPinCode(newPin: String) {
         if (newPin.length == 4 && newPin.all { it.isDigit() }) {
             updatePrefs { it.copy(pinCode = newPin, isPinConfigured = true) }
-            showToast("PIN berhasil diperbarui.")
+            showToast(com.monettv.launcher.ui.theme.tr("PIN updated.", "PIN berhasil diperbarui.", uiState.value.preferences.appLanguage))
         }
+    }
+
+    fun setAppLanguage(language: com.monettv.launcher.data.AppLanguage) {
+        updatePrefs { it.copy(appLanguage = language) }
     }
 
     fun renameApp(packageName: String, newName: String) {

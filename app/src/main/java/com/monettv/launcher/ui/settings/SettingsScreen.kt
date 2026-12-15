@@ -77,6 +77,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.monettv.launcher.LauncherUiState
 import com.monettv.launcher.LauncherViewModel
+import com.monettv.launcher.data.AppLanguage
 import com.monettv.launcher.data.CardSize
 import com.monettv.launcher.data.ClockPosition
 import com.monettv.launcher.data.ControlPanelSize
@@ -85,14 +86,15 @@ import com.monettv.launcher.data.TextTone
 import com.monettv.launcher.data.ThemeSource
 import com.monettv.launcher.data.WallpaperPreset
 import com.monettv.launcher.data.WallpaperPresets
+import com.monettv.launcher.ui.theme.s
 import kotlin.math.abs
 
-private enum class SettingsTab(val title: String, val icon: ImageVector) {
-    THEME("Tampilan", Icons.Rounded.Palette),
-    WALLPAPER("Wallpaper", Icons.Rounded.Image),
-    HOME("Beranda", Icons.Rounded.Widgets),
-    APPS("Aplikasi", Icons.Rounded.Apps),
-    SYSTEM("Sistem", Icons.Rounded.PowerSettingsNew)
+private enum class SettingsTab(val enTitle: String, val idTitle: String, val icon: ImageVector) {
+    THEME("Appearance", "Tampilan", Icons.Rounded.Palette),
+    WALLPAPER("Wallpaper", "Wallpaper", Icons.Rounded.Image),
+    HOME("Home", "Beranda", Icons.Rounded.Widgets),
+    APPS("Apps", "Aplikasi", Icons.Rounded.Apps),
+    SYSTEM("System", "Sistem", Icons.Rounded.PowerSettingsNew)
 }
 
 @Composable
@@ -143,7 +145,7 @@ fun SettingsScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     GlassPill(
-                        label = "Beranda",
+                        label = s("Home", "Beranda"),
                         icon = Icons.AutoMirrored.Rounded.ArrowBack,
                         onClick = onBack,
                         modifier = Modifier.focusRequester(firstFocus)
@@ -153,7 +155,7 @@ fun SettingsScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         SettingsTab.entries.forEach { tab ->
                             GlassPill(
-                                label = tab.title,
+                                label = s(tab.enTitle, tab.idTitle),
                                 icon = tab.icon,
                                 selected = activeTab == tab,
                                 onClick = { activeTab = tab }
@@ -162,7 +164,7 @@ fun SettingsScreen(
                     }
 
                     GlassPill(
-                        label = "Setelan TV",
+                        label = s("TV Settings", "Setelan TV"),
                         icon = Icons.Rounded.Settings,
                         onClick = { viewModel.openSystemSettings() }
                     )
@@ -200,23 +202,33 @@ fun SettingsScreen(
 private fun ThemeTabContent(state: LauncherUiState, vm: LauncherViewModel) {
     val prefs = state.preferences
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        CompactSettingRow("Mode Tema") {
+        CompactSettingRow(s("Language / Bahasa", "Bahasa / Language")) {
+            AppLanguage.entries.forEach { lang ->
+                GlassPill(
+                    label = lang.label,
+                    selected = prefs.appLanguage == lang,
+                    onClick = { vm.setAppLanguage(lang) }
+                )
+            }
+        }
+
+        CompactSettingRow(s("Theme Mode", "Mode Tema")) {
             GlassPill("Dark", selected = !prefs.isLightTheme, onClick = { vm.setIsLightTheme(false) })
             GlassPill("Light", selected = prefs.isLightTheme, onClick = { vm.setIsLightTheme(true) })
         }
 
-        CompactSettingRow("Sumber Warna Monet") {
+        CompactSettingRow(s("Monet Color Source", "Sumber Warna Monet")) {
             ThemeSource.entries.forEach { src ->
                 val shortLabel = when (src) {
                     ThemeSource.WALLPAPER_MONET -> "Wallpaper"
-                    ThemeSource.SYSTEM_MONET -> "Sistem"
+                    ThemeSource.SYSTEM_MONET -> s("System", "Sistem")
                     ThemeSource.MANUAL_ACCENT -> "Manual"
                 }
                 GlassPill(shortLabel, selected = prefs.themeSource == src, onClick = { vm.setThemeSource(src) })
             }
         }
 
-        CompactSettingRow("Aksen Manual") {
+        CompactSettingRow(s("Manual Accent", "Aksen Manual")) {
             WallpaperPresets.manualAccentSwatches.forEach { (name, colorLong) ->
                 GlassPill(
                     label = name,
@@ -226,62 +238,62 @@ private fun ThemeTabContent(state: LauncherUiState, vm: LauncherViewModel) {
             }
         }
 
-        CompactSettingRow("Warna Teks") {
+        CompactSettingRow(s("Text Color", "Warna Teks")) {
             TextTone.entries.forEach { tone ->
                 val shortName = when (tone) {
-                    TextTone.AUTO -> "Otomatis"
-                    TextTone.PURE_WHITE -> "Putih"
-                    TextTone.WARM_IVORY -> "Hangat"
-                    TextTone.COOL_ICE -> "Biru Es"
+                    TextTone.AUTO -> s("Auto", "Otomatis")
+                    TextTone.PURE_WHITE -> s("White", "Putih")
+                    TextTone.WARM_IVORY -> s("Warm", "Hangat")
+                    TextTone.COOL_ICE -> s("Cool Ice", "Biru Es")
                 }
                 GlassPill(shortName, selected = prefs.textTone == tone, onClick = { vm.setTextTone(tone) })
             }
         }
 
-        CompactSettingRow("Bentuk Ikon") {
+        CompactSettingRow(s("Icon Shape", "Bentuk Ikon")) {
             IconShape.entries.forEach { sh ->
                 val shortName = when (sh) {
                     IconShape.SQUIRCLE -> "Squircle"
-                    IconShape.CIRCLE -> "Bulat"
-                    IconShape.ROUNDED_RECT -> "Kotak"
+                    IconShape.CIRCLE -> s("Circle", "Bulat")
+                    IconShape.ROUNDED_RECT -> s("Rounded", "Kotak")
                     IconShape.TV_BANNER -> "Banner"
                 }
                 GlassPill(shortName, selected = prefs.iconShape == sh, onClick = { vm.setIconShape(sh) })
             }
         }
 
-        CompactSettingRow("Jumlah Ikon Dock") {
+        CompactSettingRow(s("Dock Icon Count", "Jumlah Ikon Dock")) {
             listOf(4, 8, 10).forEach { count ->
                 GlassPill(
-                    label = "$count Ikon",
+                    label = "$count ${s("Icons", "Ikon")}",
                     selected = prefs.dockColumns == count,
                     onClick = { vm.setDockColumns(count) }
                 )
             }
         }
 
-        CompactSettingRow("Ukuran Ikon Dock") {
+        CompactSettingRow(s("Dock Icon Size", "Ukuran Ikon Dock")) {
             CardSize.entries.forEach { sz ->
                 GlassPill(sz.label, selected = prefs.dockIconSize == sz, onClick = { vm.setDockIconSize(sz) })
             }
         }
 
-        CompactSettingRow("Ukuran Control Panel") {
+        CompactSettingRow(s("Control Panel Size", "Ukuran Control Panel")) {
             ControlPanelSize.entries.forEach { sz ->
                 GlassPill(sz.label, selected = prefs.controlPanelSize == sz, onClick = { vm.setControlPanelSize(sz) })
             }
         }
 
-        CompactSettingRow("Transparansi Dock & Tooltip") {
-            listOf("Bening" to 0.26f, "Sedang" to 0.42f, "Pekat" to 0.68f).forEach { (lbl, a) ->
+        CompactSettingRow(s("Dock Glass & Tooltip", "Transparansi Dock & Tooltip")) {
+            listOf(s("Clear", "Bening") to 0.26f, s("Medium", "Sedang") to 0.42f, s("Solid", "Pekat") to 0.68f).forEach { (lbl, a) ->
                 GlassPill(lbl, selected = abs(prefs.dockGlassOpacity - a) < 0.08f, onClick = { vm.setDockGlassOpacity(a) })
             }
             GlassPill("Tooltip: ${onOff(prefs.showDockTooltips)}", selected = prefs.showDockTooltips, onClick = { vm.setShowDockTooltips(!prefs.showDockTooltips) })
         }
 
-        CompactSettingRow("Suara Navigasi D-Pad") {
+        CompactSettingRow(s("D-Pad Navigation Sound", "Suara Navigasi D-Pad")) {
             GlassPill(
-                label = if (prefs.dpadSoundEnabled) "Aktif" else "Mati",
+                label = if (prefs.dpadSoundEnabled) s("On", "Aktif") else s("Off", "Mati"),
                 selected = prefs.dpadSoundEnabled,
                 onClick = { vm.setDpadSoundEnabled(!prefs.dpadSoundEnabled) }
             )
@@ -293,9 +305,9 @@ private fun ThemeTabContent(state: LauncherUiState, vm: LauncherViewModel) {
 private fun WallpaperTabContent(state: LauncherUiState, vm: LauncherViewModel, onPickLocal: () -> Unit) {
     val prefs = state.preferences
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        CompactSettingRow("Wallpaper Kustom") {
-            GlassPill("Kirim via QR", Icons.Rounded.QrCode2, selected = true, onClick = { vm.openQrTransfer() })
-            GlassPill("Pilih USB / STB", Icons.Rounded.Image, onClick = onPickLocal)
+        CompactSettingRow(s("Custom Wallpaper", "Wallpaper Kustom")) {
+            GlassPill(s("Send via QR", "Kirim via QR"), Icons.Rounded.QrCode2, selected = true, onClick = { vm.openQrTransfer() })
+            GlassPill(s("Pick USB / STB", "Pilih USB / STB"), Icons.Rounded.Image, onClick = onPickLocal)
             if (prefs.customWallpaperUri != null) {
                 GlassPill("Reset", Icons.Rounded.Refresh, onClick = { vm.setCustomWallpaperUri(null) })
             }
@@ -311,20 +323,20 @@ private fun WallpaperTabContent(state: LauncherUiState, vm: LauncherViewModel, o
             }
         }
 
-        CompactSettingRow("Blur Latar") {
-            listOf("Mati" to 0f, "Halus" to 6f, "Sedang" to 14f, "Kuat" to 22f).forEach { (lbl, v) ->
+        CompactSettingRow(s("Background Blur", "Blur Latar")) {
+            listOf(s("Off", "Mati") to 0f, s("Subtle", "Halus") to 6f, s("Medium", "Sedang") to 14f, s("Strong", "Kuat") to 22f).forEach { (lbl, v) ->
                 GlassPill(lbl, selected = abs(prefs.wallpaperBlurDp - v) < 1f, onClick = { vm.setWallpaperBlur(v) })
             }
         }
 
-        CompactSettingRow("Kecerahan Latar") {
+        CompactSettingRow(s("Background Brightness", "Kecerahan Latar")) {
             listOf("45%" to 0.45f, "68%" to 0.68f, "85%" to 0.85f, "100%" to 1.0f).forEach { (lbl, v) ->
                 GlassPill(lbl, selected = abs(prefs.wallpaperBrightness - v) < 0.06f, onClick = { vm.setWallpaperBrightness(v) })
             }
         }
 
-        CompactSettingRow("Ganti Otomatis") {
-            listOf("Mati" to 0, "15m" to 15, "30m" to 30, "60m" to 60).forEach { (lbl, m) ->
+        CompactSettingRow(s("Auto Rotate", "Ganti Otomatis")) {
+            listOf(s("Off", "Mati") to 0, "15m" to 15, "30m" to 30, "60m" to 60).forEach { (lbl, m) ->
                 GlassPill(lbl, selected = prefs.autoRotateMinutes == m, onClick = { vm.setAutoRotateMinutes(m) })
             }
         }
@@ -337,28 +349,28 @@ private fun HomeTabContent(state: LauncherUiState, vm: LauncherViewModel) {
     var cityInput by remember(prefs.weatherCity) { mutableStateOf(prefs.weatherCity) }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        CompactSettingRow("Widget Beranda") {
-            GlassPill("Sapaan: ${onOff(prefs.showGreeting)}", selected = prefs.showGreeting, onClick = { vm.setShowGreeting(!prefs.showGreeting) })
-            GlassPill("Jam: ${onOff(prefs.showClock)}", selected = prefs.showClock, onClick = { vm.setShowClock(!prefs.showClock) })
-            GlassPill("Tanggal: ${onOff(prefs.showDate)}", selected = prefs.showDate, onClick = { vm.setShowDate(!prefs.showDate) })
-            GlassPill("Cuaca: ${onOff(prefs.showWeather)}", selected = prefs.showWeather, onClick = { vm.setShowWeather(!prefs.showWeather) })
+        CompactSettingRow(s("Home Widgets", "Widget Beranda")) {
+            GlassPill("${s("Greeting", "Sapaan")}: ${onOff(prefs.showGreeting)}", selected = prefs.showGreeting, onClick = { vm.setShowGreeting(!prefs.showGreeting) })
+            GlassPill("${s("Clock", "Jam")}: ${onOff(prefs.showClock)}", selected = prefs.showClock, onClick = { vm.setShowClock(!prefs.showClock) })
+            GlassPill("${s("Date", "Tanggal")}: ${onOff(prefs.showDate)}", selected = prefs.showDate, onClick = { vm.setShowDate(!prefs.showDate) })
+            GlassPill("${s("Weather", "Cuaca")}: ${onOff(prefs.showWeather)}", selected = prefs.showWeather, onClick = { vm.setShowWeather(!prefs.showWeather) })
             GlassPill("Wi-Fi: ${onOff(prefs.showNetworkStatus)}", selected = prefs.showNetworkStatus, onClick = { vm.setShowNetworkStatus(!prefs.showNetworkStatus) })
         }
 
-        CompactSettingRow("Gaya & Format Jam") {
-            GlassPill(if (prefs.use24HourClock) "24 Jam" else "12 Jam", selected = prefs.use24HourClock, onClick = { vm.setUse24HourClock(!prefs.use24HourClock) })
-            listOf("Transparan" to 0.52f, "Semi-Glass" to 0.78f, "Solid" to 0.96f).forEach { (lbl, a) ->
+        CompactSettingRow(s("Clock Style & Format", "Gaya & Format Jam")) {
+            GlassPill(if (prefs.use24HourClock) s("24H", "24 Jam") else s("12H", "12 Jam"), selected = prefs.use24HourClock, onClick = { vm.setUse24HourClock(!prefs.use24HourClock) })
+            listOf(s("Transparent", "Transparan") to 0.52f, "Semi-Glass" to 0.78f, "Solid" to 0.96f).forEach { (lbl, a) ->
                 GlassPill(lbl, selected = abs(prefs.clockOpacity - a) < 0.08f, onClick = { vm.setClockOpacity(a) })
             }
         }
 
-        CompactSettingRow("Posisi Jam & Cuaca") {
+        CompactSettingRow(s("Clock & Weather Position", "Posisi Jam & Cuaca")) {
             ClockPosition.entries.forEach { pos ->
                 GlassPill(pos.label, selected = prefs.clockPosition == pos, onClick = { vm.setClockPosition(pos) })
             }
         }
 
-        CompactSettingRow("Kota Cuaca") {
+        CompactSettingRow(s("Weather City", "Kota Cuaca")) {
             OutlinedTextField(
                 value = cityInput,
                 onValueChange = { cityInput = it },
@@ -371,15 +383,15 @@ private fun HomeTabContent(state: LauncherUiState, vm: LauncherViewModel) {
                 ),
                 modifier = Modifier.width(190.dp)
             )
-            GlassPill("Simpan", Icons.Rounded.Check, onClick = { vm.setWeatherCity(cityInput) })
+            GlassPill(s("Save", "Simpan"), Icons.Rounded.Check, onClick = { vm.setWeatherCity(cityInput) })
         }
 
         // Home Rows ordering
         prefs.homeRows.forEachIndexed { index, row ->
-            CompactSettingRow("Baris: ${row.title}") {
-                GlassPill(if (row.visible) "Tampil" else "Sembunyi", selected = row.visible, onClick = { vm.toggleHomeRowVisibility(row.id) })
-                if (index > 0) GlassPill("Naik", Icons.Rounded.ArrowUpward, onClick = { vm.moveHomeRow(row.id, true) })
-                if (index < prefs.homeRows.lastIndex) GlassPill("Turun", Icons.Rounded.ArrowDownward, onClick = { vm.moveHomeRow(row.id, false) })
+            CompactSettingRow("${s("Row", "Baris")}: ${row.title}") {
+                GlassPill(if (row.visible) s("Shown", "Tampil") else s("Hidden", "Sembunyi"), selected = row.visible, onClick = { vm.toggleHomeRowVisibility(row.id) })
+                if (index > 0) GlassPill(s("Up", "Naik"), Icons.Rounded.ArrowUpward, onClick = { vm.moveHomeRow(row.id, true) })
+                if (index < prefs.homeRows.lastIndex) GlassPill(s("Down", "Turun"), Icons.Rounded.ArrowDownward, onClick = { vm.moveHomeRow(row.id, false) })
             }
         }
     }
@@ -393,13 +405,13 @@ private fun AppsTabContent(state: LauncherUiState, vm: LauncherViewModel) {
     var pinInput by remember(prefs.pinCode) { mutableStateOf(prefs.pinCode) }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        CompactSettingRow("Profil Pengguna") {
+        CompactSettingRow(s("User Profile", "Profil Pengguna")) {
             prefs.profiles.forEach { prof ->
                 GlassPill(prof.name, Icons.Rounded.Person, selected = prof.id == prefs.activeProfile.id, onClick = { vm.switchProfile(prof.id) })
             }
         }
 
-        CompactSettingRow("Nama Sapaan") {
+        CompactSettingRow(s("Greeting Name", "Nama Sapaan")) {
             OutlinedTextField(
                 value = greetingInput,
                 onValueChange = { greetingInput = it },
@@ -412,10 +424,10 @@ private fun AppsTabContent(state: LauncherUiState, vm: LauncherViewModel) {
                 ),
                 modifier = Modifier.width(180.dp)
             )
-            GlassPill("Simpan", Icons.Rounded.Check, onClick = { vm.updateActiveGreetingName(greetingInput) })
+            GlassPill(s("Save", "Simpan"), Icons.Rounded.Check, onClick = { vm.updateActiveGreetingName(greetingInput) })
         }
 
-        CompactSettingRow("PIN Kunci Aplikasi (${prefs.lockedPackages.size} terkunci)") {
+        CompactSettingRow(s("App Lock PIN (${prefs.lockedPackages.size} locked)", "PIN Kunci Aplikasi (${prefs.lockedPackages.size} terkunci)")) {
             OutlinedTextField(
                 value = pinInput,
                 onValueChange = { if (it.length <= 4 && it.all { c -> c.isDigit() }) pinInput = it },
@@ -428,15 +440,15 @@ private fun AppsTabContent(state: LauncherUiState, vm: LauncherViewModel) {
                 ),
                 modifier = Modifier.width(120.dp)
             )
-            GlassPill("Simpan PIN", Icons.Rounded.Lock, onClick = { vm.setPinCode(pinInput) })
+            GlassPill(s("Save PIN", "Simpan PIN"), Icons.Rounded.Lock, onClick = { vm.setPinCode(pinInput) })
         }
 
-        CompactSettingRow("Buat Folder Baru") {
+        CompactSettingRow(s("Create Folder", "Buat Folder Baru")) {
             OutlinedTextField(
                 value = folderName,
                 onValueChange = { folderName = it },
                 singleLine = true,
-                placeholder = { Text("Nama folder...", color = Color.White.copy(alpha = 0.5f)) },
+                placeholder = { Text(s("Folder name...", "Nama folder..."), color = Color.White.copy(alpha = 0.5f)) },
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = MaterialTheme.colorScheme.primary,
                     unfocusedBorderColor = Color.White.copy(alpha = 0.28f),
@@ -445,7 +457,7 @@ private fun AppsTabContent(state: LauncherUiState, vm: LauncherViewModel) {
                 ),
                 modifier = Modifier.width(180.dp)
             )
-            GlassPill("Tambah", Icons.Rounded.Add, onClick = {
+            GlassPill(s("Add", "Tambah"), Icons.Rounded.Add, onClick = {
                 if (folderName.isNotBlank()) {
                     vm.createFolder(folderName)
                     folderName = ""
@@ -455,7 +467,7 @@ private fun AppsTabContent(state: LauncherUiState, vm: LauncherViewModel) {
 
         prefs.folders.forEach { folder ->
             CompactSettingRow("Folder: ${folder.name} (${folder.packages.size} app)") {
-                GlassPill("Hapus", Icons.Rounded.DeleteOutline, onClick = { vm.deleteFolder(folder.id) })
+                GlassPill(s("Delete", "Hapus"), Icons.Rounded.DeleteOutline, onClick = { vm.deleteFolder(folder.id) })
             }
         }
     }
@@ -466,13 +478,13 @@ private fun SystemTabContent(state: LauncherUiState, vm: LauncherViewModel) {
     val prefs = state.preferences
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         CompactSettingRow("Screensaver Timeout") {
-            listOf("Mati" to 0, "2 Menit" to 2, "5 Menit" to 5, "10 Menit" to 10).forEach { (lbl, mins) ->
+            listOf(s("Off", "Mati") to 0, s("2 Min", "2 Menit") to 2, s("5 Min", "5 Menit") to 5, s("10 Min", "10 Menit") to 10).forEach { (lbl, mins) ->
                 GlassPill(lbl, selected = prefs.screensaverTimeoutMinutes == mins, onClick = { vm.setScreensaverTimeout(mins) })
             }
-            GlassPill("Tes", Icons.Rounded.DarkMode, onClick = { vm.setScreensaverActive(true) })
+            GlassPill(s("Test", "Tes"), Icons.Rounded.DarkMode, onClick = { vm.setScreensaverActive(true) })
         }
 
-        CompactSettingRow("Gaya Jam Screensaver") {
+        CompactSettingRow(s("Screensaver Clock Style", "Gaya Jam Screensaver")) {
             com.monettv.launcher.data.ScreensaverClockStyle.entries.forEach { st ->
                 GlassPill(
                     label = st.label,
@@ -482,7 +494,7 @@ private fun SystemTabContent(state: LauncherUiState, vm: LauncherViewModel) {
             }
         }
 
-        CompactSettingRow("Posisi Screensaver") {
+        CompactSettingRow(s("Screensaver Position", "Posisi Screensaver")) {
             com.monettv.launcher.data.ScreensaverPosition.entries.forEach { pos ->
                 GlassPill(
                     label = pos.label,
@@ -492,9 +504,9 @@ private fun SystemTabContent(state: LauncherUiState, vm: LauncherViewModel) {
             }
         }
 
-        CompactSettingRow("Autostart saat Boot") {
+        CompactSettingRow(s("Autostart on Boot", "Autostart saat Boot")) {
             GlassPill(
-                label = if (prefs.autostartOnBoot) "Aktif" else "Mati",
+                label = if (prefs.autostartOnBoot) s("On", "Aktif") else s("Off", "Mati"),
                 icon = Icons.Rounded.PowerSettingsNew,
                 selected = prefs.autostartOnBoot,
                 onClick = { vm.setAutostartOnBoot(!prefs.autostartOnBoot) }
@@ -502,28 +514,28 @@ private fun SystemTabContent(state: LauncherUiState, vm: LauncherViewModel) {
         }
 
         CompactSettingRow("Backup & Restore") {
-            GlassPill("Simpan Lokal", Icons.Rounded.Backup, onClick = { vm.exportBackupLocal() })
-            GlassPill("Pulihkan", Icons.Rounded.Restore, onClick = { vm.restoreBackupLocal() })
-            GlassPill("Transfer QR", Icons.Rounded.QrCode2, selected = true, onClick = { vm.openQrTransfer() })
+            GlassPill(s("Save Local", "Simpan Lokal"), Icons.Rounded.Backup, onClick = { vm.exportBackupLocal() })
+            GlassPill(s("Restore", "Pulihkan"), Icons.Rounded.Restore, onClick = { vm.restoreBackupLocal() })
+            GlassPill(s("QR Transfer", "Transfer QR"), Icons.Rounded.QrCode2, selected = true, onClick = { vm.openQrTransfer() })
         }
 
-        CompactSettingRow("Launcher Utama & Izin") {
+        CompactSettingRow(s("Default Launcher & Permissions", "Launcher Utama & Izin")) {
             val ctx = LocalContext.current
             val accEnabled = com.monettv.launcher.util.ArzHomeAccessibilityService.isEnabled(ctx)
             GlassPill(
-                label = if (accEnabled) "Home Accessibility (Aktif)" else "Turn On Home Accessibility",
+                label = if (accEnabled) s("Home Accessibility (On)", "Home Accessibility (Aktif)") else "Turn On Home Accessibility",
                 icon = Icons.Rounded.Settings,
                 selected = accEnabled,
                 onClick = { vm.openAccessibilitySettings() }
             )
-            GlassPill("Info Aplikasi (Setelan Terbatas)", Icons.Rounded.Settings, onClick = { vm.openSelfAppInfo() })
-            GlassPill("Jadikan Launcher Utama", Icons.Rounded.Settings, selected = true, onClick = { vm.openHomeLauncherSettings() })
-            GlassPill("Tampilkan di Atas Aplikasi", onClick = { vm.openOverlayPermissionSettings() })
-            GlassPill("Tampilkan Panduan Izin", onClick = { vm.setOnboardingCompleted(false) })
+            GlassPill(s("App Info (Restricted Settings)", "Info Aplikasi (Setelan Terbatas)"), Icons.Rounded.Settings, onClick = { vm.openSelfAppInfo() })
+            GlassPill(s("Set Default Launcher", "Jadikan Launcher Utama"), Icons.Rounded.Settings, selected = true, onClick = { vm.openHomeLauncherSettings() })
+            GlassPill(s("Display Over Other Apps", "Tampilkan di Atas Aplikasi"), onClick = { vm.openOverlayPermissionSettings() })
+            GlassPill(s("Show Permissions Guide", "Tampilkan Panduan Izin"), onClick = { vm.setOnboardingCompleted(false) })
         }
 
-        CompactSettingRow("Reset Pengaturan") {
-            GlassPill("Reset ke Default", Icons.Rounded.Refresh, onClick = { vm.resetAllSettings() })
+        CompactSettingRow(s("Reset Settings", "Reset Pengaturan")) {
+            GlassPill(s("Reset to Default", "Reset ke Default"), Icons.Rounded.Refresh, onClick = { vm.resetAllSettings() })
         }
     }
 }

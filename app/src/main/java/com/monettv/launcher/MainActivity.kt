@@ -157,7 +157,10 @@ class MainActivity : ComponentActivity() {
                 )
             }
 
-            CompositionLocalProvider(LocalDensity provides scaledDensity) {
+            CompositionLocalProvider(
+                LocalDensity provides scaledDensity,
+                com.monettv.launcher.ui.theme.LocalAppLanguage provides prefs.appLanguage
+            ) {
                 MonetTvTheme(
                     themeSource = prefs.themeSource,
                     isLightTheme = prefs.isLightTheme,

@@ -355,18 +355,19 @@ fun HomeScreen(
 
                     item(key = "dock_all_apps") {
                         val itemKey = "dock_all_apps"
+                        val allAppsLabel = com.monettv.launcher.ui.theme.s("All Apps", "Semua Aplikasi")
                         DockUtilityIcon(
-                            label = "Semua Aplikasi",
+                            label = allAppsLabel,
                             icon = Icons.Rounded.Apps,
                             iconShape = prefs.iconShape,
                             sizeScale = prefs.dockIconSize.scale,
                             isTouchHighlighted = touchHoveredKey == itemKey,
                             onFocusChange = { focused ->
-                                if (focused) focusedDockLabel = "Semua Aplikasi"
+                                if (focused) focusedDockLabel = allAppsLabel
                             },
                             onClick = onOpenDrawer,
                             modifier = Modifier.onGloballyPositioned { coords ->
-                                itemBoundsMap[itemKey] = coords.boundsInWindow() to "Semua Aplikasi"
+                                itemBoundsMap[itemKey] = coords.boundsInWindow() to allAppsLabel
                             }
                         )
                     }
@@ -581,19 +582,21 @@ fun HomeClockAndWeatherBlock(
         }
     }
 
-    val greeting = remember(nowMillis, greetingName) {
+    val appLang = com.monettv.launcher.ui.theme.LocalAppLanguage.current
+    val greeting = remember(nowMillis, greetingName, appLang) {
         val hour = Calendar.getInstance().apply { timeInMillis = nowMillis }.get(Calendar.HOUR_OF_DAY)
         val period = when (hour) {
-            in 4..10 -> "Selamat Pagi"
-            in 11..14 -> "Selamat Siang"
-            in 15..18 -> "Selamat Sore"
-            else -> "Selamat Malam"
+            in 4..10 -> com.monettv.launcher.ui.theme.tr("Good Morning", "Selamat Pagi", appLang)
+            in 11..14 -> com.monettv.launcher.ui.theme.tr("Good Afternoon", "Selamat Siang", appLang)
+            in 15..18 -> com.monettv.launcher.ui.theme.tr("Good Evening", "Selamat Sore", appLang)
+            else -> com.monettv.launcher.ui.theme.tr("Good Night", "Selamat Malam", appLang)
         }
         "$period $greetingName"
     }
 
-    val dateStr = remember(nowMillis) {
-        SimpleDateFormat("d MMMM yyyy", Locale("id", "ID")).format(Date(nowMillis))
+    val dateStr = remember(nowMillis, appLang) {
+        val loc = if (appLang == com.monettv.launcher.data.AppLanguage.EN) Locale.ENGLISH else Locale("id", "ID")
+        SimpleDateFormat("d MMMM yyyy", loc).format(Date(nowMillis))
     }
 
     val isNightLocal = remember(nowMillis) {
