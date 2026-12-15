@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">ARZ Launcher</string>
+    <string name="accessibility_service_description">Menjaga ARZ Launcher tetap menjadi layar beranda utama saat tombol Home ditekan di STB / Android TV.</string>
+</resources>

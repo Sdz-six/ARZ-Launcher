@@ -1,0 +1,39 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+
+    <!-- Solid Deep Navy Blue (#0D163D) matching ic_launcher -->
+    <path
+        android:fillColor="#0D163D"
+        android:pathData="M0,0h320v180h-320z" />
+
+    <!-- Centered Home TV Monoline Logo (exact match to ic_launcher) -->
+    <group
+        android:translateX="84.4"
+        android:translateY="14.4"
+        android:scaleX="1.4"
+        android:scaleY="1.4">
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="6.5"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M20,48 L54,22 L88,48" />
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="6.5"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M29,53 V72 A8,8 0 0,0 37,80 H71 A8,8 0 0,0 79,72 V53" />
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="6.5"
+            android:strokeLineCap="round"
+            android:pathData="M44,65 H64" />
+    </group>
+</vector>

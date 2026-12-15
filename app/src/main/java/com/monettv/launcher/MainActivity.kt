@@ -1,0 +1,426 @@
+package com.monettv.launcher
+
+import android.Manifest
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.Build
+import android.os.Bundle
+import android.view.KeyEvent
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import com.monettv.launcher.theme.MonetTvTheme
+import com.monettv.launcher.theme.ProvideTvScaledDensity
+import com.monettv.launcher.ui.components.AppActionDialog
+import com.monettv.launcher.ui.components.ArzWallpaperBackground
+import com.monettv.launcher.ui.components.ControlPanelSheet
+import com.monettv.launcher.ui.components.OnboardingPermissionsDialog
+import com.monettv.launcher.ui.components.PinPromptDialog
+import com.monettv.launcher.ui.components.QrTransferDialog
+import com.monettv.launcher.ui.components.RecentAppsOverlay
+import com.monettv.launcher.ui.components.ScreensaverOverlay
+import com.monettv.launcher.ui.drawer.AppDrawerScreen
+import com.monettv.launcher.ui.home.HomeScreen
+import com.monettv.launcher.ui.settings.SettingsScreen
+import com.monettv.launcher.util.PermissionChecker
+import kotlinx.coroutines.delay
+
+class MainActivity : ComponentActivity() {
+
+    private val viewModel: LauncherViewModel by viewModels()
+    private var lastInteractionMillis: Long = System.currentTimeMillis()
+    private var locationRefreshSignal = mutableIntStateOf(0)
+
+    private val requestLocationLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) {
+        locationRefreshSignal.intValue += 1
+    }
+
+    private val requestBluetoothLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) {
+        locationRefreshSignal.intValue += 1
+    }
+
+    private val requestRoleHomeLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) {
+        locationRefreshSignal.intValue += 1
+    }
+
+    private val pickWallpaperLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            }
+            viewModel.setCustomWallpaperUri(uri.toString())
+        }
+    }
+
+    private val packageReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            viewModel.refreshApps()
+        }
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        lastInteractionMillis = System.currentTimeMillis()
+        return super.dispatchKeyEvent(event)
+    }
+
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        lastInteractionMillis = System.currentTimeMillis()
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        registerPackageReceiver()
+
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                viewModel.onBackPressed()
+            }
+        })
+
+        setContent {
+            val state by viewModel.uiState.collectAsState()
+            val prefs = state.preferences
+
+            // Show toast feedback from ViewModel
+            LaunchedEffect(state.statusToast) {
+                state.statusToast?.let { msg ->
+                    Toast.makeText(this@MainActivity, msg, Toast.LENGTH_SHORT).show()
+                    viewModel.consumeToast()
+                }
+            }
+
+            // Idle Screensaver monitor
+            LaunchedEffect(prefs.screensaverTimeoutMinutes, state.isScreensaverActive) {
+                if (prefs.screensaverTimeoutMinutes > 0 && !state.isScreensaverActive) {
+                    val timeoutMs = prefs.screensaverTimeoutMinutes * 60_000L
+                    while (true) {
+                        delay(15_000L)
+                        val idle = System.currentTimeMillis() - lastInteractionMillis
+                        if (idle >= timeoutMs && !state.showQrDialog) {
+                            viewModel.setScreensaverActive(true)
+                            break
+                        }
+                    }
+                }
+            }
+
+            val configuration = LocalConfiguration.current
+            val baseDensity = LocalDensity.current
+            val minScreenDp = minOf(configuration.screenWidthDp, configuration.screenHeightDp)
+            val tvScale = if (minScreenDp < 500) {
+                (minScreenDp / 540f).coerceIn(0.62f, 1.0f)
+            } else {
+                1.0f
+            }
+            val scaledDensity = remember(baseDensity, tvScale) {
+                Density(
+                    density = baseDensity.density * tvScale,
+                    fontScale = baseDensity.fontScale
+                )
+            }
+
+            CompositionLocalProvider(LocalDensity provides scaledDensity) {
+                MonetTvTheme(
+                    themeSource = prefs.themeSource,
+                    isLightTheme = prefs.isLightTheme,
+                    activeSeedColor = state.activeSeedColor,
+                    textTone = prefs.textTone
+                ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .onPreviewKeyEvent { keyEvent ->
+                            if (prefs.dpadSoundEnabled &&
+                                keyEvent.type == androidx.compose.ui.input.key.KeyEventType.KeyDown &&
+                                keyEvent.nativeKeyEvent.repeatCount == 0
+                            ) {
+                                val fx = when (keyEvent.nativeKeyEvent.keyCode) {
+                                    android.view.KeyEvent.KEYCODE_DPAD_UP -> android.media.AudioManager.FX_FOCUS_NAVIGATION_UP
+                                    android.view.KeyEvent.KEYCODE_DPAD_DOWN -> android.media.AudioManager.FX_FOCUS_NAVIGATION_DOWN
+                                    android.view.KeyEvent.KEYCODE_DPAD_LEFT -> android.media.AudioManager.FX_FOCUS_NAVIGATION_LEFT
+                                    android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> android.media.AudioManager.FX_FOCUS_NAVIGATION_RIGHT
+                                    else -> -1
+                                }
+                                if (fx != -1) {
+                                    val am = getSystemService(android.content.Context.AUDIO_SERVICE) as? android.media.AudioManager
+                                    runCatching { am?.playSoundEffect(fx, 0.35f) }
+                                }
+                            }
+                            false
+                        }
+                ) {
+                    ArzWallpaperBackground(
+                        presetId = prefs.wallpaperPresetId,
+                        customWallpaperUri = prefs.customWallpaperUri,
+                        blurDp = prefs.wallpaperBlurDp,
+                        brightness = prefs.wallpaperBrightness
+                    )
+
+                    Crossfade(
+                        targetState = state.activeScreen,
+                        animationSpec = tween(240),
+                        label = "screenCrossfade"
+                    ) { screen ->
+                        when (screen) {
+                            LauncherScreen.HOME -> HomeScreen(
+                                state = state,
+                                onLaunchApp = viewModel::requestLaunchApp,
+                                onAppMenu = viewModel::openAppMenu,
+                                onOpenDrawer = { viewModel.navigateTo(LauncherScreen.APP_DRAWER) },
+                                onOpenRecentApps = { viewModel.toggleRecentApps(true) },
+                                onOpenControlPanel = { viewModel.toggleControlPanel(true) },
+                                onOpenSettings = { viewModel.navigateTo(LauncherScreen.SETTINGS) },
+                                onMediaPrevious = viewModel::mediaPrevious,
+                                onMediaPlayPause = viewModel::mediaPlayPause,
+                                onMediaNext = viewModel::mediaNext,
+                                onMediaSeekTo = viewModel::mediaSeekTo,
+                                onGrantMediaAccess = viewModel::openNotificationAccessSettings
+                            )
+
+                            LauncherScreen.APP_DRAWER -> AppDrawerScreen(
+                                state = state,
+                                onBack = { viewModel.navigateTo(LauncherScreen.HOME) },
+                                onLaunchApp = viewModel::requestLaunchApp,
+                                onAppMenu = viewModel::openAppMenu,
+                                onLaunchTvInput = viewModel::launchTvInput,
+                                onCycleSort = viewModel::cycleSortOrder,
+                                onToggleShowHidden = viewModel::toggleShowHiddenInDrawer,
+                                onSearchChange = viewModel::setDrawerSearchQuery
+                            )
+
+                            LauncherScreen.SETTINGS -> SettingsScreen(
+                                state = state,
+                                viewModel = viewModel,
+                                onBack = { viewModel.navigateTo(LauncherScreen.HOME) },
+                                onPickCustomWallpaper = ::openWallpaperPicker
+                            )
+                        }
+                    }
+
+                    // Right-Side Control Panel Overlay
+                    if (state.showControlPanel) {
+                        ControlPanelSheet(
+                            state = state,
+                            locationRefreshKey = locationRefreshSignal.intValue,
+                            onRequestLocationPermission = {
+                                requestLocationLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+                            },
+                            onDismiss = { viewModel.toggleControlPanel(false) },
+                            onChangeBrightness = viewModel::setWallpaperBrightness,
+                            onOpenQrTransfer = viewModel::openQrTransfer,
+                            onStartScreensaver = { viewModel.setScreensaverActive(true) },
+                            onOpenDrawer = { viewModel.navigateTo(LauncherScreen.APP_DRAWER) },
+                            onOpenSettings = { viewModel.navigateTo(LauncherScreen.SETTINGS) },
+                            onOpenSystemAction = viewModel::openSystemSettings
+                        )
+                    }
+
+                    // tvOS-style Recent Apps Switcher + RAM Monitor
+                    if (state.showRecentApps) {
+                        RecentAppsOverlay(
+                            state = state,
+                            onLaunchApp = viewModel::requestLaunchApp,
+                            onCloseApp = viewModel::killAppAndRemoveFromRecent,
+                            onCleanAll = viewModel::clearAllRecentAndCleanRam,
+                            onDismiss = { viewModel.toggleRecentApps(false) }
+                        )
+                    }
+
+                    // QR Wallpaper & Backup Transfer Dialog
+                    if (state.showQrDialog) {
+                        QrTransferDialog(
+                            serverUrl = state.qrServerUrl,
+                            onDismiss = viewModel::closeQrTransfer
+                        )
+                    }
+
+                    // App Action Context Dialog
+                    state.selectedAppForMenu?.let { app ->
+                        AppActionDialog(
+                            app = app,
+                            currentLabel = state.displayLabel(app),
+                            isPinned = prefs.pinnedPackages.contains(app.packageName),
+                            isHidden = prefs.hiddenPackages.contains(app.packageName),
+                            isLocked = prefs.lockedPackages.contains(app.packageName),
+                            folders = prefs.folders,
+                            onDismiss = viewModel::dismissAppMenu,
+                            onOpen = { viewModel.requestLaunchApp(app) },
+                            onTogglePin = { viewModel.togglePin(app.packageName) },
+                            onToggleHide = { viewModel.toggleHide(app.packageName) },
+                            onToggleLock = { viewModel.toggleLockApp(app.packageName) },
+                            onRename = { name -> viewModel.renameApp(app.packageName, name) },
+                            onToggleFolder = { fid -> viewModel.toggleAppInFolder(fid, app.packageName) },
+                            onAppInfo = { viewModel.openAppInfo(app) },
+                            onUninstall = { viewModel.uninstallApp(app) }
+                        )
+                    }
+
+                    // Per-App PIN Lock Dialog
+                    state.pendingPinApp?.let { app ->
+                        PinPromptDialog(
+                            appName = state.displayLabel(app),
+                            onVerify = viewModel::verifyPinAndLaunch,
+                            onDismiss = viewModel::dismissPinPrompt
+                        )
+                    }
+
+                    // Screensaver / Ambient Mode Overlay
+                    AnimatedVisibility(
+                        visible = state.isScreensaverActive,
+                        enter = fadeIn(tween(400)),
+                        exit = fadeOut(tween(250))
+                    ) {
+                        ScreensaverOverlay(
+                            presetId = prefs.wallpaperPresetId,
+                            customUri = prefs.screensaverCustomUri ?: prefs.customWallpaperUri,
+                            greetingName = prefs.activeProfile.greetingName,
+                            showGreeting = prefs.showGreeting,
+                            showDate = prefs.showDate,
+                            showWeather = prefs.showWeather,
+                            showClock = prefs.showClock,
+                            use24HourClock = prefs.use24HourClock,
+                            clockStyle = prefs.screensaverClockStyle,
+                            screensaverPosition = prefs.screensaverPosition,
+                            weather = state.weather,
+                            weatherCity = prefs.weatherCity,
+                            nowPlaying = state.nowPlaying,
+                            onMediaPrevious = viewModel::mediaPrevious,
+                            onMediaPlayPause = viewModel::mediaPlayPause,
+                            onMediaNext = viewModel::mediaNext,
+                            onMediaSeekTo = viewModel::mediaSeekTo,
+                            onGrantMediaAccess = viewModel::openNotificationAccessSettings,
+                            onDismiss = {
+                                lastInteractionMillis = System.currentTimeMillis()
+                                viewModel.setScreensaverActive(false)
+                            }
+                        )
+                    }
+
+                    // Mandatory Onboarding Permissions Prompt right after first install
+                    if (!state.isLoading && !prefs.hasCompletedOnboarding) {
+                        val permSnapshot = remember(locationRefreshSignal.intValue) {
+                            PermissionChecker.snapshot(this@MainActivity)
+                        }
+                        OnboardingPermissionsDialog(
+                            permissions = permSnapshot,
+                            onGrantLocation = {
+                                requestLocationLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+                            },
+                            onGrantNotifications = {
+                                viewModel.openNotificationAccessSettings()
+                            },
+                            onGrantOverlay = {
+                                viewModel.openOverlayPermissionSettings()
+                            },
+                            onGrantHomeAccessibility = {
+                                viewModel.openAccessibilitySettings()
+                            },
+                            onOpenAppInfo = {
+                                viewModel.openSelfAppInfo()
+                            },
+                            onSetDefaultHome = {
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                                    val rm = getSystemService(android.app.role.RoleManager::class.java)
+                                    if (rm != null && rm.isRoleAvailable(android.app.role.RoleManager.ROLE_HOME) && !rm.isRoleHeld(android.app.role.RoleManager.ROLE_HOME)) {
+                                        runCatching {
+                                            requestRoleHomeLauncher.launch(rm.createRequestRoleIntent(android.app.role.RoleManager.ROLE_HOME))
+                                        }.onFailure {
+                                            viewModel.openHomeLauncherSettings()
+                                        }
+                                    } else {
+                                        viewModel.openHomeLauncherSettings()
+                                    }
+                                } else {
+                                    viewModel.openHomeLauncherSettings()
+                                }
+                            },
+                            onGrantBluetooth = {
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                                    requestBluetoothLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT)
+                                }
+                            },
+                            onShowBlockedToast = { msg ->
+                                Toast.makeText(this@MainActivity, msg, Toast.LENGTH_LONG).show()
+                            },
+                            onFinish = {
+                                viewModel.setOnboardingCompleted(true)
+                            }
+                        )
+                    }
+                }
+            }
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        locationRefreshSignal.intValue += 1
+        viewModel.refreshNowPlaying()
+    }
+
+    override fun onDestroy() {
+        runCatching { unregisterReceiver(packageReceiver) }
+        super.onDestroy()
+    }
+
+    private fun openWallpaperPicker() {
+        runCatching {
+            pickWallpaperLauncher.launch(arrayOf("image/*"))
+        }.onFailure {
+            Toast.makeText(
+                this,
+                "Pemilih file tidak tersedia. Gunakan fitur 'Kirim dari HP (Scan QR)'!",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+
+    private fun registerPackageReceiver() {
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_PACKAGE_ADDED)
+            addAction(Intent.ACTION_PACKAGE_REMOVED)
+            addAction(Intent.ACTION_PACKAGE_REPLACED)
+            addDataScheme("package")
+        }
+        registerReceiver(packageReceiver, filter)
+    }
+}
