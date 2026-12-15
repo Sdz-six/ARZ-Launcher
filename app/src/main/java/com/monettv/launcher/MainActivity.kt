@@ -94,6 +94,39 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val homeGuardHandler by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
+    private var lastHomeKeyAtMs = 0L
+
+    @Suppress("DEPRECATION")
+    private val homeKeyReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action != Intent.ACTION_CLOSE_SYSTEM_DIALOGS) return
+            val reason = intent.getStringExtra("reason") ?: return
+            if (reason == "homekey") {
+                lastHomeKeyAtMs = android.os.SystemClock.uptimeMillis()
+                reclaimHomeFocus()
+            }
+        }
+    }
+
+    private fun reclaimHomeFocus() {
+        val bringBack = Runnable {
+            val intent = Intent(this, MainActivity::class.java).apply {
+                action = Intent.ACTION_MAIN
+                addCategory(Intent.CATEGORY_HOME)
+                addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or
+                        Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or
+                        Intent.FLAG_ACTIVITY_SINGLE_TOP
+                )
+            }
+            runCatching { startActivity(intent) }
+        }
+        homeGuardHandler.removeCallbacksAndMessages(null)
+        homeGuardHandler.postDelayed(bringBack, 140L)
+        homeGuardHandler.postDelayed(bringBack, 340L)
+    }
+
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         lastInteractionMillis = System.currentTimeMillis()
         return super.dispatchKeyEvent(event)
@@ -108,6 +141,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         registerPackageReceiver()
+        registerHomeKeyReceiver()
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -397,12 +431,30 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        // Self-heal: re-enable Home Accessibility if the firmware switched it off
+        runCatching { com.monettv.launcher.util.HomeGuardEnabler.ensureEnabled(this) }
         locationRefreshSignal.intValue += 1
         viewModel.refreshNowPlaying()
     }
 
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (android.os.SystemClock.uptimeMillis() - lastHomeKeyAtMs < 600L) {
+            reclaimHomeFocus()
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME)) {
+            viewModel.navigateTo(LauncherScreen.HOME)
+        }
+    }
+
     override fun onDestroy() {
+        homeGuardHandler.removeCallbacksAndMessages(null)
         runCatching { unregisterReceiver(packageReceiver) }
+        runCatching { unregisterReceiver(homeKeyReceiver) }
         super.onDestroy()
     }
 
@@ -425,6 +477,24 @@ class MainActivity : ComponentActivity() {
             addAction(Intent.ACTION_PACKAGE_REPLACED)
             addDataScheme("package")
         }
-        registerReceiver(packageReceiver, filter)
+        androidx.core.content.ContextCompat.registerReceiver(
+            this,
+            packageReceiver,
+            filter,
+            androidx.core.content.ContextCompat.RECEIVER_EXPORTED
+        )
+    }
+
+    @Suppress("DEPRECATION")
+    private fun registerHomeKeyReceiver() {
+        runCatching {
+            val filter = IntentFilter(Intent.ACTION_CLOSE_SYSTEM_DIALOGS)
+            androidx.core.content.ContextCompat.registerReceiver(
+                this,
+                homeKeyReceiver,
+                filter,
+                androidx.core.content.ContextCompat.RECEIVER_EXPORTED
+            )
+        }
     }
 }

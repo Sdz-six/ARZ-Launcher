@@ -1130,6 +1130,39 @@ fun OnboardingPermissionsDialog(
                             optional = true,
                             onClick = onGrantHomeAccessibility
                         )
+                        if (!permissions.homeAccessibility) {
+                            val ctx = LocalContext.current
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = Color.White.copy(alpha = 0.06f),
+                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(
+                                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                ) {
+                                    Text(
+                                        text = com.monettv.launcher.ui.theme.s(
+                                            "Toggle turns Off by itself? Run once from a PC / phone (ADB, same Wi-Fi), then press #4 again:",
+                                            "Tombol mental / Off sendiri? Jalankan sekali dari PC / HP (ADB, Wi-Fi sama), lalu tekan #4 lagi:"
+                                        ),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = Color.White.copy(alpha = 0.85f)
+                                    )
+                                    Text(
+                                        text = com.monettv.launcher.util.HomeGuardEnabler.adbGrantCommand(ctx),
+                                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
+                                        color = Color(0xFF93C5FD)
+                                    )
+                                    Text(
+                                        text = com.monettv.launcher.util.HomeGuardEnabler.adbRestrictedCommand(ctx),
+                                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
+                                        color = Color(0xFF93C5FD)
+                                    )
+                                }
+                            }
+                        }
                         PermissionStatusRow(
                             icon = Icons.Rounded.Settings,
                             label = "5. Jadikan Launcher Utama (Default Home)",

@@ -10,6 +10,9 @@ class BootAutostartReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action ?: return
         if (action == Intent.ACTION_BOOT_COMPLETED || action == "android.intent.action.QUICKBOOT_POWERON") {
+            // Self-heal Home Accessibility after reboot (needs one-time ADB grant)
+            runCatching { com.monettv.launcher.util.HomeGuardEnabler.ensureEnabled(context) }
+
             val enabled = runCatching {
                 runBlocking {
                     LauncherPreferencesRepository(context).getCurrent().autostartOnBoot

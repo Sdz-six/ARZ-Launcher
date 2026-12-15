@@ -23,7 +23,81 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
-class ArzMediaListenerService : NotificationListenerService()
+class ArzMediaListenerService : NotificationListenerService() {
+
+    private val mainHandler by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
+    private var lastHomeBounceMs = 0L
+    private var receiverRegistered = false
+
+    @Suppress("DEPRECATION")
+    private val homeKeyReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action != Intent.ACTION_CLOSE_SYSTEM_DIALOGS) return
+            val reason = intent.getStringExtra("reason") ?: return
+            if (reason == "homekey" || reason == "dream") {
+                bringArzHomeToFront()
+            }
+        }
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        registerHomeKeyGuard()
+    }
+
+    override fun onListenerConnected() {
+        super.onListenerConnected()
+        registerHomeKeyGuard()
+    }
+
+    override fun onDestroy() {
+        if (receiverRegistered) {
+            runCatching { unregisterReceiver(homeKeyReceiver) }
+            receiverRegistered = false
+        }
+        mainHandler.removeCallbacksAndMessages(null)
+        super.onDestroy()
+    }
+
+    @Suppress("DEPRECATION")
+    private fun registerHomeKeyGuard() {
+        if (receiverRegistered) return
+        runCatching {
+            val filter = android.content.IntentFilter(Intent.ACTION_CLOSE_SYSTEM_DIALOGS)
+            androidx.core.content.ContextCompat.registerReceiver(
+                this,
+                homeKeyReceiver,
+                filter,
+                androidx.core.content.ContextCompat.RECEIVER_EXPORTED
+            )
+            receiverRegistered = true
+        }
+    }
+
+    private fun bringArzHomeToFront() {
+        val now = SystemClock.uptimeMillis()
+        if (now - lastHomeBounceMs < 350L) return
+        lastHomeBounceMs = now
+
+        val launch = Runnable {
+            val intent = Intent(this, com.monettv.launcher.MainActivity::class.java).apply {
+                action = Intent.ACTION_MAIN
+                addCategory(Intent.CATEGORY_HOME)
+                addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or
+                        Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or
+                        Intent.FLAG_ACTIVITY_SINGLE_TOP
+                )
+            }
+            runCatching { startActivity(intent) }
+        }
+        // Launch immediately and re-assert briefly after in case stock launcher launches right after homekey
+        mainHandler.removeCallbacksAndMessages(null)
+        launch.run()
+        mainHandler.postDelayed(launch, 160L)
+        mainHandler.postDelayed(launch, 380L)
+    }
+}
 
 data class NowPlayingState(
     val hasPermission: Boolean = false,

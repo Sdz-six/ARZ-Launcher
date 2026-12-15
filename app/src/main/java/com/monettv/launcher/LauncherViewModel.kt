@@ -701,11 +701,20 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
     fun openAccessibilitySettings() {
         val ctx = getApplication<Application>()
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
-            !com.monettv.launcher.util.ArzHomeAccessibilityService.isEnabled(ctx)
-        ) {
-            showToast("Jika tombol langsung Off/dibatasi, buka Info Aplikasi → ⋮ → Izinkan setelan terbatas dulu.")
+        val lang = uiState.value.preferences.appLanguage
+        // 1) Try enabling directly (works after one-time ADB grant, no bouncing toggle)
+        if (com.monettv.launcher.util.HomeGuardEnabler.ensureEnabled(ctx)) {
+            showToast(com.monettv.launcher.ui.theme.tr("Home Accessibility is active.", "Home Accessibility sudah aktif.", lang))
+            return
         }
+        // 2) Otherwise open system Accessibility settings
+        showToast(
+            com.monettv.launcher.ui.theme.tr(
+                "If the toggle turns Off by itself, use the one-time ADB command shown in the permissions guide.",
+                "Jika tombol langsung Off sendiri, pakai perintah ADB sekali yang ada di panduan izin.",
+                lang
+            )
+        )
         val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }

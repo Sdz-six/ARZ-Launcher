@@ -34,6 +34,9 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission
+        android:name="android.permission.WRITE_SECURE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission
         android:name="android.permission.READ_EXTERNAL_STORAGE"
@@ -85,6 +88,7 @@
 
         <service
             android:name=".util.ArzMediaListenerService"
+            android:directBootAware="true"
             android:exported="true"
             android:label="ARZ Media Listener"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
@@ -95,6 +99,7 @@
 
         <service
             android:name=".util.ArzHomeAccessibilityService"
+            android:directBootAware="true"
             android:exported="true"
             android:label="ARZ Home Accessibility"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
