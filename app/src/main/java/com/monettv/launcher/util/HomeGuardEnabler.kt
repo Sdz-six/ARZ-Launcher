@@ -23,8 +23,10 @@ object HomeGuardEnabler {
         "adb shell appops set ${context.packageName} ACCESS_RESTRICTED_SETTINGS allow"
 
     fun hasSecureSettingsPermission(context: Context): Boolean =
-        context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) ==
-            PackageManager.PERMISSION_GRANTED
+        androidx.core.content.ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.WRITE_SECURE_SETTINGS
+        ) == PackageManager.PERMISSION_GRANTED
 
     /** @return true if Home Accessibility is (now) enabled. */
     fun ensureEnabled(context: Context): Boolean {

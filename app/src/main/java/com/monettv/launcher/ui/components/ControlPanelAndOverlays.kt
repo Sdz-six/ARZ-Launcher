@@ -171,8 +171,10 @@ fun ControlPanelSheet(
     val timeText = remember(nowMillis, prefs.use24HourClock) {
         SimpleDateFormat(if (prefs.use24HourClock) "HH:mm" else "h:mm", Locale.getDefault()).format(Date(nowMillis))
     }
-    val dateText = remember(nowMillis) {
-        SimpleDateFormat("d MMMM yyyy", Locale("id", "ID")).format(Date(nowMillis))
+    val appLang = com.monettv.launcher.ui.theme.LocalAppLanguage.current
+    val dateText = remember(nowMillis, appLang) {
+        val loc = if (appLang == com.monettv.launcher.data.AppLanguage.EN) Locale.ENGLISH else Locale("id", "ID")
+        SimpleDateFormat("d MMMM yyyy", loc).format(Date(nowMillis))
     }
 
     val brightnessPercent = (prefs.wallpaperBrightness * 100f).roundToInt().coerceIn(25, 100)
@@ -591,9 +593,16 @@ fun QrTransferDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.padding(26.dp)
             ) {
-                Text("Kirim Wallpaper dari HP", style = MaterialTheme.typography.headlineMedium, color = Color.White)
                 Text(
-                    text = "Scan QR Code di bawah pakai kamera HP (pastikan HP & STB di Wi-Fi yang sama). Bisa kirim Wallpaper, Screensaver, atau Backup JSON.",
+                    com.monettv.launcher.ui.theme.s("Control Center Portal", "Kirim Wallpaper dari HP"),
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = Color.White
+                )
+                Text(
+                    text = com.monettv.launcher.ui.theme.s(
+                        "Scan the QR code below with your phone camera (make sure phone & TV are on the same Wi-Fi). You can send Wallpaper, Screensaver, or Backup JSON.",
+                        "Scan QR Code di bawah pakai kamera HP (pastikan HP & STB di Wi-Fi yang sama). Bisa kirim Wallpaper, Screensaver, atau Backup JSON."
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = Color.White.copy(alpha = 0.75f),
                     textAlign = TextAlign.Center
@@ -617,7 +626,11 @@ fun QrTransferDialog(
                     color = MaterialTheme.colorScheme.onSurface
                 )
 
-                TvActionPill(label = "Tutup", icon = Icons.Rounded.Close, onClick = onDismiss)
+                TvActionPill(
+                    label = com.monettv.launcher.ui.theme.s("Close", "Tutup"),
+                    icon = Icons.Rounded.Close,
+                    onClick = onDismiss
+                )
             }
         }
         }
@@ -1062,13 +1075,18 @@ fun OnboardingPermissionsDialog(
     onFinish: () -> Unit
 ) {
     var blockedWarning by remember { mutableStateOf<String?>(null) }
+    val appLang = com.monettv.launcher.ui.theme.LocalAppLanguage.current
     LaunchedEffect(permissions.allGranted) {
         if (permissions.allGranted) blockedWarning = null
     }
 
     Dialog(
         onDismissRequest = {
-            val msg = "Harap izinkan semua izin terlebih dahulu (${permissions.missingCount} izin belum aktif)."
+            val msg = com.monettv.launcher.ui.theme.tr(
+                "Please enable all required permissions first (${permissions.missingCount} remaining).",
+                "Harap izinkan semua izin terlebih dahulu (${permissions.missingCount} izin belum aktif).",
+                appLang
+            )
             blockedWarning = msg
             onShowBlockedToast(msg)
         },
@@ -1095,84 +1113,47 @@ fun OnboardingPermissionsDialog(
                             .padding(24.dp)
                     ) {
                         Text(
-                            text = "Izin ARZ Launcher",
+                            text = com.monettv.launcher.ui.theme.s("ARZ Launcher Permissions", "Izin ARZ Launcher"),
                             style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
                             color = Color.White
                         )
                         Text(
-                            text = "Aktifkan izin berikut agar cuaca, musik, dan tombol Home di STB berjalan optimal.",
+                            text = com.monettv.launcher.ui.theme.s(
+                                "Enable the permissions below so weather, music widget, and the remote Home button work smoothly.",
+                                "Aktifkan izin berikut agar cuaca, musik, dan tombol Home di STB berjalan optimal."
+                            ),
                             style = MaterialTheme.typography.bodyMedium,
                             color = Color.White.copy(alpha = 0.72f)
                         )
 
                         PermissionStatusRow(
                             icon = Icons.Rounded.Wifi,
-                            label = "1. Izinkan Lokasi (Cuaca & Wi-Fi)",
+                            label = com.monettv.launcher.ui.theme.s("1. Location Access (Weather & Wi-Fi)", "1. Izinkan Lokasi (Cuaca & Wi-Fi)"),
                             granted = permissions.location,
                             onClick = onGrantLocation
                         )
                         PermissionStatusRow(
                             icon = Icons.Rounded.Image,
-                            label = "2. Akses Notifikasi (Widget Musik)",
+                            label = com.monettv.launcher.ui.theme.s("2. Notification Access (Music & Home Key)", "2. Akses Notifikasi (Musik & Tombol Home)"),
                             granted = permissions.notificationAccess,
                             onClick = onGrantNotifications
                         )
                         PermissionStatusRow(
                             icon = Icons.Rounded.Settings,
-                            label = "3. Tampilkan di Atas Aplikasi Lain (Overlay)",
+                            label = com.monettv.launcher.ui.theme.s("3. Display Over Other Apps (Overlay)", "3. Tampilkan di Atas Aplikasi Lain (Overlay)"),
                             granted = permissions.overlay,
                             onClick = onGrantOverlay
                         )
                         PermissionStatusRow(
                             icon = Icons.Rounded.Settings,
-                            label = "4. Home Accessibility (Kunci Tombol Home)",
-                            granted = permissions.homeAccessibility,
-                            optional = true,
-                            onClick = onGrantHomeAccessibility
-                        )
-                        if (!permissions.homeAccessibility) {
-                            val ctx = LocalContext.current
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = Color.White.copy(alpha = 0.06f),
-                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Column(
-                                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                                ) {
-                                    Text(
-                                        text = com.monettv.launcher.ui.theme.s(
-                                            "Toggle turns Off by itself? Run once from a PC / phone (ADB, same Wi-Fi), then press #4 again:",
-                                            "Tombol mental / Off sendiri? Jalankan sekali dari PC / HP (ADB, Wi-Fi sama), lalu tekan #4 lagi:"
-                                        ),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = Color.White.copy(alpha = 0.85f)
-                                    )
-                                    Text(
-                                        text = com.monettv.launcher.util.HomeGuardEnabler.adbGrantCommand(ctx),
-                                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
-                                        color = Color(0xFF93C5FD)
-                                    )
-                                    Text(
-                                        text = com.monettv.launcher.util.HomeGuardEnabler.adbRestrictedCommand(ctx),
-                                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
-                                        color = Color(0xFF93C5FD)
-                                    )
-                                }
-                            }
-                        }
-                        PermissionStatusRow(
-                            icon = Icons.Rounded.Settings,
-                            label = "5. Jadikan Launcher Utama (Default Home)",
+                            label = com.monettv.launcher.ui.theme.s("4. Set as Default Launcher (Default Home)", "4. Jadikan Launcher Utama (Default Home)"),
                             granted = permissions.defaultHome,
                             onClick = onSetDefaultHome
                         )
                         if (permissions.needsBluetooth) {
                             PermissionStatusRow(
                                 icon = Icons.Rounded.Bluetooth,
-                                label = "6. Perangkat Terdekat / Bluetooth (Baterai Remote)",
+                                label = com.monettv.launcher.ui.theme.s("5. Nearby Devices / Bluetooth (Remote Battery)", "5. Perangkat Terdekat / Bluetooth (Baterai Remote)"),
                                 granted = permissions.bluetooth,
                                 onClick = onGrantBluetooth
                             )
@@ -1197,9 +1178,12 @@ fun OnboardingPermissionsDialog(
                         Spacer(modifier = Modifier.height(4.dp))
                         TvActionPill(
                             label = if (permissions.allGranted) {
-                                "Masuk ke ARZ Launcher"
+                                com.monettv.launcher.ui.theme.s("Enter ARZ Launcher", "Masuk ke ARZ Launcher")
                             } else {
-                                "Aktifkan Semua Izin (${permissions.missingCount} tersisa)"
+                                com.monettv.launcher.ui.theme.s(
+                                    "Enable All Permissions (${permissions.missingCount} left)",
+                                    "Aktifkan Semua Izin (${permissions.missingCount} tersisa)"
+                                )
                             },
                             icon = if (permissions.allGranted) Icons.Rounded.CheckCircle else Icons.Rounded.Warning,
                             selected = permissions.allGranted,
@@ -1207,7 +1191,11 @@ fun OnboardingPermissionsDialog(
                                 if (permissions.allGranted) {
                                     onFinish()
                                 } else {
-                                    val msg = "Semua izin wajib diaktifkan dulu! Masih ada ${permissions.missingCount} izin yang belum diizinkan."
+                                    val msg = com.monettv.launcher.ui.theme.tr(
+                                        "Please enable all required permissions first (${permissions.missingCount} remaining).",
+                                        "Semua izin wajib diaktifkan dulu! Masih ada ${permissions.missingCount} izin yang belum diizinkan.",
+                                        appLang
+                                    )
                                     blockedWarning = msg
                                     onShowBlockedToast(msg)
                                 }
@@ -1280,9 +1268,9 @@ private fun PermissionStatusRow(
         )
         Text(
             text = when {
-                granted -> "Aktif"
-                optional -> "Opsional"
-                else -> "Wajib"
+                granted -> com.monettv.launcher.ui.theme.s("Active", "Aktif")
+                optional -> com.monettv.launcher.ui.theme.s("Optional", "Opsional")
+                else -> com.monettv.launcher.ui.theme.s("Required", "Wajib")
             },
             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
             color = statusColor
@@ -1294,6 +1282,19 @@ private fun PermissionStatusRow(
 private fun getConnectedNetworkLabel(context: Context, hasLocPerm: Boolean): String = runCatching {
     val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
         ?: return "Offline"
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+        val info = cm.activeNetworkInfo ?: return "Offline"
+        if (!info.isConnected) return "Offline"
+        return when (info.type) {
+            ConnectivityManager.TYPE_ETHERNET -> "Ethernet"
+            ConnectivityManager.TYPE_WIFI -> {
+                val wm = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+                val cleaned = wm?.connectionInfo?.ssid?.trim()?.removeSurrounding("\"")?.trim().orEmpty()
+                if (cleaned.isNotEmpty() && !cleaned.equals("<unknown ssid>", ignoreCase = true)) cleaned else "Wi-Fi"
+            }
+            else -> "Online"
+        }
+    }
     val network = cm.activeNetwork ?: return "Offline"
     val caps = cm.getNetworkCapabilities(network) ?: return "Offline"
 

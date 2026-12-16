@@ -520,15 +520,6 @@ private fun SystemTabContent(state: LauncherUiState, vm: LauncherViewModel) {
         }
 
         CompactSettingRow(s("Default Launcher & Permissions", "Launcher Utama & Izin")) {
-            val ctx = LocalContext.current
-            val accEnabled = com.monettv.launcher.util.ArzHomeAccessibilityService.isEnabled(ctx)
-            GlassPill(
-                label = if (accEnabled) s("Home Accessibility (On)", "Home Accessibility (Aktif)") else "Turn On Home Accessibility",
-                icon = Icons.Rounded.Settings,
-                selected = accEnabled,
-                onClick = { vm.openAccessibilitySettings() }
-            )
-            GlassPill(s("App Info (Restricted Settings)", "Info Aplikasi (Setelan Terbatas)"), Icons.Rounded.Settings, onClick = { vm.openSelfAppInfo() })
             GlassPill(s("Set Default Launcher", "Jadikan Launcher Utama"), Icons.Rounded.Settings, selected = true, onClick = { vm.openHomeLauncherSettings() })
             GlassPill(s("Display Over Other Apps", "Tampilkan di Atas Aplikasi"), onClick = { vm.openOverlayPermissionSettings() })
             GlassPill(s("Show Permissions Guide", "Tampilkan Panduan Izin"), onClick = { vm.setOnboardingCompleted(false) })

@@ -51,8 +51,12 @@ object PermissionChecker {
             NotificationManagerCompat.getEnabledListenerPackages(context).contains(pkg)
         }.getOrDefault(false) || !canResolve(context, Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
 
-        val overlay = runCatching { Settings.canDrawOverlays(context) }.getOrDefault(false) ||
-            !canResolve(context, Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION))
+        val overlay = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            runCatching { Settings.canDrawOverlays(context) }.getOrDefault(false) ||
+                !canResolve(context, Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION))
+        } else {
+            true
+        }
 
         val accessibility = ArzHomeAccessibilityService.isEnabled(context) ||
             !canResolve(context, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))

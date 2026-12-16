@@ -86,8 +86,13 @@ class ArzHomeAccessibilityService : AccessibilityService() {
         /** Every installed HOME app except ARZ itself and the boot-time FallbackHome. */
         fun resolveStockLaunchers(context: Context): Set<String> = runCatching {
             val homeIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+            val flags = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
+                PackageManager.MATCH_ALL
+            } else {
+                0
+            }
             val dynamic = context.packageManager
-                .queryIntentActivities(homeIntent, PackageManager.MATCH_ALL)
+                .queryIntentActivities(homeIntent, flags)
                 .mapNotNull { it.activityInfo?.packageName }
                 .filterNot {
                     it == context.packageName ||

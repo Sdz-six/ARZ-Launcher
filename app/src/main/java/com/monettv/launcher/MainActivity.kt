@@ -55,6 +55,14 @@ class MainActivity : ComponentActivity() {
     private val viewModel: LauncherViewModel by viewModels()
     private var lastInteractionMillis: Long = System.currentTimeMillis()
     private var locationRefreshSignal = mutableIntStateOf(0)
+    private var mediaPermissionSignal = mutableIntStateOf(0)
+    private var showLocalWallpaperPicker = androidx.compose.runtime.mutableStateOf(false)
+
+    private val requestMediaPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) {
+        mediaPermissionSignal.intValue += 1
+    }
 
     private val requestLocationLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -74,18 +82,20 @@ class MainActivity : ComponentActivity() {
         locationRefreshSignal.intValue += 1
     }
 
-    private val pickWallpaperLauncher = registerForActivityResult(
-        ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        if (uri != null) {
-            runCatching {
-                contentResolver.takePersistableUriPermission(
-                    uri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION
-                )
-            }
-            viewModel.setCustomWallpaperUri(uri.toString())
+    private val pickExternalWallpaperLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val uri = result.data?.data ?: return@registerForActivityResult
+        runCatching {
+            contentResolver.takePersistableUriPermission(
+                uri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION
+            )
         }
+        val saved = com.monettv.launcher.ui.components.copyWallpaperToInternal(this, uri.toString())
+            ?: uri.toString()
+        viewModel.setCustomWallpaperUri(saved)
+        showLocalWallpaperPicker.value = false
     }
 
     private val packageReceiver = object : BroadcastReceiver() {
@@ -330,6 +340,22 @@ class MainActivity : ComponentActivity() {
                         )
                     }
 
+                    // Built-in TV / USB Local Wallpaper Picker Dialog
+                    if (showLocalWallpaperPicker.value) {
+                        com.monettv.launcher.ui.components.LocalWallpaperPickerDialog(
+                            permissionRefreshKey = mediaPermissionSignal.intValue,
+                            onRequestPermission = {
+                                com.monettv.launcher.ui.components.requiredMediaPermission()?.let { perm ->
+                                    requestMediaPermissionLauncher.launch(perm)
+                                }
+                            },
+                            onOpenExternalPicker = ::openExternalWallpaperPicker,
+                            onOpenQrTransfer = { viewModel.openQrTransfer() },
+                            onSelectWallpaperUri = { uri -> viewModel.setCustomWallpaperUri(uri) },
+                            onDismiss = { showLocalWallpaperPicker.value = false }
+                        )
+                    }
+
                     // Per-App PIN Lock Dialog
                     state.pendingPinRequest?.let { req ->
                         PinPromptDialog(
@@ -459,15 +485,45 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun openWallpaperPicker() {
-        runCatching {
-            pickWallpaperLauncher.launch(arrayOf("image/*"))
-        }.onFailure {
-            Toast.makeText(
-                this,
-                "Pemilih file tidak tersedia. Gunakan fitur 'Kirim dari HP (Scan QR)'!",
-                Toast.LENGTH_LONG
-            ).show()
+        showLocalWallpaperPicker.value = true
+        if (!com.monettv.launcher.ui.components.hasMediaReadPermission(this)) {
+            com.monettv.launcher.ui.components.requiredMediaPermission()?.let { perm ->
+                runCatching { requestMediaPermissionLauncher.launch(perm) }
+            }
         }
+    }
+
+    private fun openExternalWallpaperPicker() {
+        val candidates = listOf(
+            Intent(Intent.ACTION_GET_CONTENT).apply {
+                type = "image/*"
+                addCategory(Intent.CATEGORY_OPENABLE)
+            },
+            Intent(Intent.ACTION_PICK, android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI),
+            Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                type = "image/*"
+                addCategory(Intent.CATEGORY_OPENABLE)
+            }
+        )
+        for (intent in candidates) {
+            if (intent.resolveActivity(packageManager) != null) {
+                val launched = runCatching {
+                    pickExternalWallpaperLauncher.launch(intent)
+                    true
+                }.getOrDefault(false)
+                if (launched) return
+            }
+        }
+        val lang = viewModel.uiState.value.preferences.appLanguage
+        Toast.makeText(
+            this,
+            com.monettv.launcher.ui.theme.tr(
+                "No external file manager found. Put images in Download/Pictures/USB or use Send via QR.",
+                "Aplikasi File Manager tidak tersedia. Taruh gambar di folder Download/Pictures/USB atau gunakan Kirim via QR.",
+                lang
+            ),
+            Toast.LENGTH_LONG
+        ).show()
     }
 
     private fun registerPackageReceiver() {

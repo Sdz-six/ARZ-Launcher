@@ -7,7 +7,7 @@
 [![Build Release APK](https://github.com/Sdz-six/ARZ-Launcher/actions/workflows/build-release.yml/badge.svg)](https://github.com/Sdz-six/ARZ-Launcher/actions/workflows/build-release.yml)
 [![Latest Release](https://img.shields.io/github/v/release/Sdz-six/ARZ-Launcher?label=Download%20APK&color=2563EB)](https://github.com/Sdz-six/ARZ-Launcher/releases/latest)
 [![GitHub Stars](https://img.shields.io/github/stars/Sdz-six/ARZ-Launcher?style=social)](https://github.com/Sdz-six/ARZ-Launcher/stargazers)
-![Android](https://img.shields.io/badge/Android-7.0%2B%20(API%2024%E2%80%9334)-3DDC84?logo=android&logoColor=white)
+![Android](https://img.shields.io/badge/Android-5.0%2B%20(API%2021%E2%80%9334)-3DDC84?logo=android&logoColor=white)
 
 > If you enjoy **ARZ Launcher**, please consider giving this repository a **⭐ Star** to support future updates!
 
@@ -67,7 +67,7 @@
 
 ## 📺 Supported Devices
 
-Works on **Android 7.0 (Nougat) – Android 14+** (all hardware features such as touchscreen, GPS, Wi-Fi, and Bluetooth are optional):
+Works on **Android 5.0 (Lollipop) – Android 14+** (all hardware features such as touchscreen, GPS, Wi-Fi, and Bluetooth are optional):
 
 - **Android TV / Google TV:** Sony, TCL, Xiaomi TV, Hisense, Polytron, Coocaa, Sharp, etc.
 - **Android STBs & TV Boxes:** ZTE B866F, B860H, Fiberhome HG680P / HG680FJ, Xiaomi Mi Box / TV Stick, Chromecast with Google TV, Onn 4K, Mecool, Tanix, etc.

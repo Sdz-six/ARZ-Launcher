@@ -186,7 +186,10 @@ fun RecentAppsOverlay(
                                     color = Color.White
                                 )
                                 Text(
-                                    text = "OK untuk buka · Atas / Menu untuk tutup aplikasi",
+                                    text = com.monettv.launcher.ui.theme.s(
+                                        "OK to open · Up / Menu to close app",
+                                        "OK untuk buka · Atas / Menu untuk tutup aplikasi"
+                                    ),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = Color.White.copy(alpha = 0.65f)
                                 )
@@ -260,7 +263,7 @@ fun RecentAppsOverlay(
                             }
 
                             TvActionPill(
-                                label = "Bersihkan RAM",
+                                label = com.monettv.launcher.ui.theme.s("Clean RAM", "Bersihkan RAM"),
                                 icon = Icons.Rounded.CleaningServices,
                                 selected = state.recentApps.isEmpty(),
                                 onClick = {
@@ -297,12 +300,15 @@ fun RecentAppsOverlay(
                                         modifier = Modifier.size(36.dp)
                                     )
                                     Text(
-                                        text = "Belum ada aplikasi terbaru",
+                                        text = com.monettv.launcher.ui.theme.s("No recent apps yet", "Belum ada aplikasi terbaru"),
                                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                                         color = Color.White
                                     )
                                     Text(
-                                        text = "Aplikasi yang baru dibuka akan muncul di sini.",
+                                        text = com.monettv.launcher.ui.theme.s(
+                                            "Recently opened apps will appear here.",
+                                            "Aplikasi yang baru dibuka akan muncul di sini."
+                                        ),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = Color.White.copy(alpha = 0.68f)
                                     )
