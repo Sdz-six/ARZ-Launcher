@@ -56,6 +56,8 @@
 
 - **Frosted Glass & Dynamic Monet UI** — Clean, distraction-free home screen with adaptive colors extracted from your wallpaper or manual accent presets.
 - **TV Remote & Touch Friendly** — Smooth D-Pad navigation, double-click OK/Enter on any app icon to open the App Action Menu (Pin, Rename, Hide, Lock with PIN, App Info, Uninstall), plus full touch/mouse support.
+- **Home Button Guard (No Accessibility / No ADB Needed)** — Keeps the remote Home button returning to ARZ Launcher even on operator-locked STBs using standard *Notification Access* + *Display Over Other Apps* permissions.
+- **Built-in TV / USB Wallpaper Picker** — Browse and apply custom wallpapers directly on your TV/STB from internal folders (`Download`, `Pictures`, `DCIM`) or connected **USB flash drives** with a D-Pad-friendly gallery (copied safely to app storage), plus optional external File Manager support.
 - **Per-App PIN Lock** — Create a 4-digit PIN directly from the App Action Menu to lock and unlock specific apps.
 - **Now Playing Music Widget** — Floating vinyl/disc widget on Home and Screensaver with playback controls.
 - **Ambient Screensaver** — Customizable clock styles, positions, weather info, and idle timeout.
@@ -67,7 +69,7 @@
 
 ## 📺 Supported Devices
 
-Works on **Android 5.0 (Lollipop) – Android 14+** (all hardware features such as touchscreen, GPS, Wi-Fi, and Bluetooth are optional):
+Works on **Android 5.0 (Lollipop), 6, 7, 8, 9, 10, 11, 12, 13, and 14+ (API 21–34)** — all hardware features such as touchscreen, GPS, Wi-Fi, and Bluetooth are optional:
 
 - **Android TV / Google TV:** Sony, TCL, Xiaomi TV, Hisense, Polytron, Coocaa, Sharp, etc.
 - **Android STBs & TV Boxes:** ZTE B866F, B860H, Fiberhome HG680P / HG680FJ, Xiaomi Mi Box / TV Stick, Chromecast with Google TV, Onn 4K, Mecool, Tanix, etc.
@@ -78,9 +80,9 @@ Works on **Android 5.0 (Lollipop) – Android 14+** (all hardware features such 
 ## 📥 Download & Install
 
 1. Go to the [**Releases**](https://github.com/Sdz-six/ARZ-Launcher/releases/latest) page.
-2. Download **`ARZ Launcher.apk`**.
-3. Install it on your Android TV / STB / Phone (using a file manager, USB drive, or ADB: `adb install -r "ARZ Launcher.apk"`).
-4. Grant the requested permissions (Note: *Home Accessibility* is optional for operator-locked STBs).
+2. Download **`ARZ.Launcher.apk`**.
+3. Install it on your Android TV / STB / Phone (using a file manager, USB drive, or ADB: `adb install -r "ARZ.Launcher.apk"`).
+4. Grant the requested permissions (**Location**, **Notification Access**, **Display Over Other Apps**, and **Default Home** — no ADB or Accessibility Service required!).
 
 ---
 
