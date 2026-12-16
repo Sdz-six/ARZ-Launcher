@@ -137,8 +137,39 @@ class MainActivity : ComponentActivity() {
         homeGuardHandler.postDelayed(bringBack, 340L)
     }
 
+    private var screensaverActiveSinceMs = 0L
+    private var swallowWakeKeyUpCode = -1
+
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         lastInteractionMillis = System.currentTimeMillis()
+        val code = event.keyCode
+        val isVolumeOrMediaKey = code == KeyEvent.KEYCODE_VOLUME_UP ||
+            code == KeyEvent.KEYCODE_VOLUME_DOWN ||
+            code == KeyEvent.KEYCODE_VOLUME_MUTE ||
+            code == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE ||
+            code == KeyEvent.KEYCODE_MEDIA_PLAY ||
+            code == KeyEvent.KEYCODE_MEDIA_PAUSE ||
+            code == KeyEvent.KEYCODE_MEDIA_NEXT ||
+            code == KeyEvent.KEYCODE_MEDIA_PREVIOUS
+
+        if (viewModel.uiState.value.isScreensaverActive && !isVolumeOrMediaKey) {
+            val elapsed = android.os.SystemClock.uptimeMillis() - screensaverActiveSinceMs
+            if (elapsed < 350L) {
+                return true
+            }
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                swallowWakeKeyUpCode = code
+                viewModel.setScreensaverActive(false)
+                viewModel.navigateTo(LauncherScreen.HOME)
+                return true
+            }
+            if (event.action == KeyEvent.ACTION_UP) {
+                return true
+            }
+        } else if (event.action == KeyEvent.ACTION_UP && code == swallowWakeKeyUpCode) {
+            swallowWakeKeyUpCode = -1
+            return true
+        }
         return super.dispatchKeyEvent(event)
     }
 
@@ -168,6 +199,13 @@ class MainActivity : ComponentActivity() {
                 state.statusToast?.let { msg ->
                     Toast.makeText(this@MainActivity, msg, Toast.LENGTH_SHORT).show()
                     viewModel.consumeToast()
+                }
+            }
+
+            // Track when screensaver becomes active so trailing KeyUp doesn't immediately dismiss it
+            LaunchedEffect(state.isScreensaverActive) {
+                if (state.isScreensaverActive) {
+                    screensaverActiveSinceMs = android.os.SystemClock.uptimeMillis()
                 }
             }
 
@@ -394,6 +432,7 @@ class MainActivity : ComponentActivity() {
                             onDismiss = {
                                 lastInteractionMillis = System.currentTimeMillis()
                                 viewModel.setScreensaverActive(false)
+                                viewModel.navigateTo(LauncherScreen.HOME)
                             }
                         )
                     }

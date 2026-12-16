@@ -839,12 +839,6 @@ fun ScreensaverOverlay(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .onPreviewKeyEvent { event ->
-                if (event.type == KeyEventType.KeyUp && event.nativeKeyEvent.keyCode == KeyEvent.KEYCODE_BACK) {
-                    onDismiss()
-                    true
-                } else false
-            }
             .pointerInput(Unit) {
                 detectTapGestures { onDismiss() }
             }
