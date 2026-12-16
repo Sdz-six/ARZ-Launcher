@@ -73,7 +73,6 @@ Works on **Android 5.0 (Lollipop), 6, 7, 8, 9, 10, 11, 12, 13, and 14+ (API 21â€
 
 - **Android TV / Google TV:** Sony, TCL, Xiaomi TV, Hisense, Polytron, Coocaa, Sharp, etc.
 - **Android STBs & TV Boxes:** ZTE B866F, B860H, Fiberhome HG680P / HG680FJ, Xiaomi Mi Box / TV Stick, Chromecast with Google TV, Onn 4K, Mecool, Tanix, etc.
-- **Android Phones & Tablets**
 
 ---
 
@@ -81,7 +80,7 @@ Works on **Android 5.0 (Lollipop), 6, 7, 8, 9, 10, 11, 12, 13, and 14+ (API 21â€
 
 1. Go to the [**Releases**](https://github.com/Sdz-six/ARZ-Launcher/releases/latest) page.
 2. Download **`ARZ.Launcher.apk`**.
-3. Install it on your Android TV / STB / Phone (using a file manager, USB drive, or ADB: `adb install -r "ARZ.Launcher.apk"`).
+3. Install it on your Android TV / Google TV / STB (using a file manager, USB drive, or ADB: `adb install -r "ARZ.Launcher.apk"`).
 4. Grant the requested permissions (**Location**, **Notification Access**, **Display Over Other Apps**, and **Default Home** â€” no ADB or Accessibility Service required!).
 
 ---
