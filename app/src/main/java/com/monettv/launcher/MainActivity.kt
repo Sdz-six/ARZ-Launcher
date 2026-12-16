@@ -57,6 +57,8 @@ class MainActivity : ComponentActivity() {
     private var locationRefreshSignal = mutableIntStateOf(0)
     private var mediaPermissionSignal = mutableIntStateOf(0)
     private var showLocalWallpaperPicker = androidx.compose.runtime.mutableStateOf(false)
+    private var wallpaperPickForScreensaver = androidx.compose.runtime.mutableStateOf(false)
+    private var availableUpdate = androidx.compose.runtime.mutableStateOf<com.monettv.launcher.util.UpdateInfo?>(null)
 
     private val requestMediaPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -94,7 +96,11 @@ class MainActivity : ComponentActivity() {
         }
         val saved = com.monettv.launcher.ui.components.copyWallpaperToInternal(this, uri.toString())
             ?: uri.toString()
-        viewModel.setCustomWallpaperUri(saved)
+        if (wallpaperPickForScreensaver.value) {
+            viewModel.setScreensaverCustomUri(saved)
+        } else {
+            viewModel.setCustomWallpaperUri(saved)
+        }
         showLocalWallpaperPicker.value = false
     }
 
@@ -199,6 +205,17 @@ class MainActivity : ComponentActivity() {
                 state.statusToast?.let { msg ->
                     Toast.makeText(this@MainActivity, msg, Toast.LENGTH_SHORT).show()
                     viewModel.consumeToast()
+                }
+            }
+
+            // Auto-check GitHub Releases for newer APK once after startup
+            LaunchedEffect(prefs.hasCompletedOnboarding) {
+                if (prefs.hasCompletedOnboarding) {
+                    delay(5_000L)
+                    val upd = com.monettv.launcher.util.AppUpdater.checkForUpdate()
+                    if (upd != null) {
+                        availableUpdate.value = upd
+                    }
                 }
             }
 
@@ -315,7 +332,9 @@ class MainActivity : ComponentActivity() {
                                 state = state,
                                 viewModel = viewModel,
                                 onBack = { viewModel.navigateTo(LauncherScreen.HOME) },
-                                onPickCustomWallpaper = ::openWallpaperPicker
+                                onPickCustomWallpaper = { openWallpaperPicker(forScreensaver = false) },
+                                onPickScreensaverWallpaper = { openWallpaperPicker(forScreensaver = true) },
+                                onUpdateFound = { upd -> availableUpdate.value = upd }
                             )
                         }
                     }
@@ -389,8 +408,22 @@ class MainActivity : ComponentActivity() {
                             },
                             onOpenExternalPicker = ::openExternalWallpaperPicker,
                             onOpenQrTransfer = { viewModel.openQrTransfer() },
-                            onSelectWallpaperUri = { uri -> viewModel.setCustomWallpaperUri(uri) },
+                            onSelectWallpaperUri = { uri ->
+                                if (wallpaperPickForScreensaver.value) {
+                                    viewModel.setScreensaverCustomUri(uri)
+                                } else {
+                                    viewModel.setCustomWallpaperUri(uri)
+                                }
+                            },
                             onDismiss = { showLocalWallpaperPicker.value = false }
+                        )
+                    }
+
+                    // Auto-Update Available Dialog
+                    availableUpdate.value?.let { upd ->
+                        com.monettv.launcher.util.UpdateAvailableDialog(
+                            update = upd,
+                            onDismiss = { availableUpdate.value = null }
                         )
                     }
 
@@ -411,8 +444,12 @@ class MainActivity : ComponentActivity() {
                         exit = fadeOut(tween(250))
                     ) {
                         ScreensaverOverlay(
-                            presetId = prefs.wallpaperPresetId,
-                            customUri = prefs.screensaverCustomUri ?: prefs.customWallpaperUri,
+                            presetId = prefs.screensaverPresetId ?: prefs.wallpaperPresetId,
+                            customUri = when {
+                                prefs.screensaverCustomUri != null -> prefs.screensaverCustomUri
+                                prefs.screensaverPresetId != null -> null
+                                else -> prefs.customWallpaperUri
+                            },
                             greetingName = prefs.activeProfile.greetingName,
                             showGreeting = prefs.showGreeting,
                             showDate = prefs.showDate,
@@ -460,18 +497,20 @@ class MainActivity : ComponentActivity() {
                                 viewModel.openSelfAppInfo()
                             },
                             onSetDefaultHome = {
-                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                                    val rm = getSystemService(android.app.role.RoleManager::class.java)
-                                    if (rm != null && rm.isRoleAvailable(android.app.role.RoleManager.ROLE_HOME) && !rm.isRoleHeld(android.app.role.RoleManager.ROLE_HOME)) {
-                                        runCatching {
-                                            requestRoleHomeLauncher.launch(rm.createRequestRoleIntent(android.app.role.RoleManager.ROLE_HOME))
-                                        }.onFailure {
-                                            viewModel.openHomeLauncherSettings()
+                                val launchedRole = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                                    runCatching {
+                                        val roleIntent = com.monettv.launcher.util.RoleHomeApi29.createRequestHomeRoleIntent(this@MainActivity)
+                                        if (roleIntent != null && roleIntent.resolveActivity(packageManager) != null) {
+                                            requestRoleHomeLauncher.launch(roleIntent)
+                                            true
+                                        } else {
+                                            false
                                         }
-                                    } else {
-                                        viewModel.openHomeLauncherSettings()
-                                    }
+                                    }.getOrDefault(false)
                                 } else {
+                                    false
+                                }
+                                if (!launchedRole) {
                                     viewModel.openHomeLauncherSettings()
                                 }
                             },
@@ -523,7 +562,8 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
     }
 
-    private fun openWallpaperPicker() {
+    private fun openWallpaperPicker(forScreensaver: Boolean = false) {
+        wallpaperPickForScreensaver.value = forScreensaver
         showLocalWallpaperPicker.value = true
         if (!com.monettv.launcher.ui.components.hasMediaReadPermission(this)) {
             com.monettv.launcher.ui.components.requiredMediaPermission()?.let { perm ->

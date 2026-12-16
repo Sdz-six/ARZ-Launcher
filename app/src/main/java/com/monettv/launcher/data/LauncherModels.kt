@@ -274,6 +274,7 @@ data class LauncherPreferences(
     val dpadSoundEnabled: Boolean = true,
     // Screensaver & Autostart
     val screensaverTimeoutMinutes: Int = 5,
+    val screensaverPresetId: String? = null,
     val screensaverCustomUri: String? = null,
     val screensaverClockStyle: ScreensaverClockStyle = ScreensaverClockStyle.MINIMAL,
     val screensaverPosition: ScreensaverPosition = ScreensaverPosition.CENTER,

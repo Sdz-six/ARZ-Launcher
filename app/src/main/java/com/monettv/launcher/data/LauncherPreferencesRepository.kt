@@ -37,21 +37,106 @@ class LauncherPreferencesRepository(private val context: Context) {
     suspend fun getCurrent(): LauncherPreferences = preferencesFlow.first()
 
     suspend fun exportBackupToFile(): File {
-        val current = getCurrent()
         val file = File(context.filesDir, "arz_launcher_backup.json")
-        file.writeText(toJson(current))
+        file.writeText(exportBackupJson())
         return file
     }
 
-    suspend fun exportBackupJson(): String = toJson(getCurrent())
+    suspend fun exportBackupJson(): String {
+        val current = getCurrent()
+        val obj = JSONObject(toJson(current))
+        encodeImageToBase64(current.customWallpaperUri)?.let { b64 ->
+            obj.put("customWallpaperBase64", b64)
+        }
+        encodeImageToBase64(current.screensaverCustomUri)?.let { b64 ->
+            obj.put("screensaverWallpaperBase64", b64)
+        }
+        return obj.toString(2)
+    }
 
     suspend fun importBackupJson(json: String): Boolean {
-        val parsed = runCatching { fromJson(json) }.getOrNull() ?: return false
+        val obj = runCatching { JSONObject(json) }.getOrNull() ?: return false
+        var parsed = runCatching { fromJson(json) }.getOrNull() ?: return false
+
+        val restoredHomeWall = decodeBase64ToFile(
+            obj.optString("customWallpaperBase64", ""),
+            "restored_wallpaper"
+        )
+        if (restoredHomeWall != null) {
+            parsed = parsed.copy(customWallpaperUri = restoredHomeWall)
+        } else if (!isReadableUri(parsed.customWallpaperUri)) {
+            parsed = parsed.copy(customWallpaperUri = null)
+        }
+
+        val restoredSaverWall = decodeBase64ToFile(
+            obj.optString("screensaverWallpaperBase64", ""),
+            "restored_screensaver"
+        )
+        if (restoredSaverWall != null) {
+            parsed = parsed.copy(screensaverCustomUri = restoredSaverWall)
+        } else if (!isReadableUri(parsed.screensaverCustomUri)) {
+            parsed = parsed.copy(screensaverCustomUri = null)
+        }
+
         context.dataStore.edit { prefs ->
             prefs[Keys.STATE_JSON] = toJson(parsed)
         }
         return true
     }
+
+    private fun openImageStream(uriStr: String?): java.io.InputStream? {
+        if (uriStr.isNullOrBlank()) return null
+        return runCatching {
+            when {
+                uriStr.startsWith("/") -> File(uriStr).takeIf { it.exists() }?.inputStream()
+                uriStr.startsWith("file://") -> {
+                    val path = android.net.Uri.parse(uriStr).path ?: return@runCatching null
+                    File(path).takeIf { it.exists() }?.inputStream()
+                }
+                else -> context.contentResolver.openInputStream(android.net.Uri.parse(uriStr))
+            }
+        }.getOrNull()
+    }
+
+    private fun isReadableUri(uriStr: String?): Boolean {
+        if (uriStr.isNullOrBlank()) return true
+        return openImageStream(uriStr)?.use { true } ?: false
+    }
+
+    private fun encodeImageToBase64(uriStr: String?): String? = runCatching {
+        if (uriStr.isNullOrBlank()) return null
+        val boundsOpts = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        openImageStream(uriStr)?.use { android.graphics.BitmapFactory.decodeStream(it, null, boundsOpts) }
+            ?: return null
+        if (boundsOpts.outWidth <= 0 || boundsOpts.outHeight <= 0) return null
+
+        var sample = 1
+        while (boundsOpts.outWidth / sample > 1920 || boundsOpts.outHeight / sample > 1080) {
+            sample *= 2
+        }
+        val decodeOpts = android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }
+        val bmp = openImageStream(uriStr)?.use { android.graphics.BitmapFactory.decodeStream(it, null, decodeOpts) }
+            ?: return null
+        val baos = java.io.ByteArrayOutputStream()
+        bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 84, baos)
+        bmp.recycle()
+        android.util.Base64.encodeToString(baos.toByteArray(), android.util.Base64.NO_WRAP)
+    }.getOrNull()
+
+    private fun decodeBase64ToFile(base64: String, prefix: String): String? = runCatching {
+        if (base64.isBlank()) return null
+        val bytes = android.util.Base64.decode(base64, android.util.Base64.DEFAULT)
+        if (bytes.isEmpty()) return null
+        val dir = File(context.filesDir, "wallpapers").apply { mkdirs() }
+        val dest = File(dir, "${prefix}_${System.currentTimeMillis()}.jpg")
+        dest.writeBytes(bytes)
+        dir.listFiles()?.forEach { old ->
+            if (old.name.startsWith("${prefix}_") && old.name != dest.name) {
+                runCatching { old.delete() }
+            }
+        }
+        android.net.Uri.fromFile(dest).toString()
+    }.getOrNull()
 
     suspend fun restoreBackupFromFile(): Boolean {
         val file = File(context.filesDir, "arz_launcher_backup.json")
@@ -145,6 +230,7 @@ class LauncherPreferencesRepository(private val context: Context) {
             obj.put("dpadSoundEnabled", p.dpadSoundEnabled)
 
             obj.put("screensaverTimeoutMinutes", p.screensaverTimeoutMinutes)
+            obj.put("screensaverPresetId", p.screensaverPresetId ?: JSONObject.NULL)
             obj.put("screensaverCustomUri", p.screensaverCustomUri ?: JSONObject.NULL)
             obj.put("screensaverClockStyle", p.screensaverClockStyle.name)
             obj.put("screensaverPosition", p.screensaverPosition.name)
@@ -256,6 +342,7 @@ class LauncherPreferencesRepository(private val context: Context) {
                 sortOrder = enumOrDefault(obj.optString("sortOrder"), defaults.sortOrder),
                 dpadSoundEnabled = obj.optBoolean("dpadSoundEnabled", defaults.dpadSoundEnabled),
                 screensaverTimeoutMinutes = obj.optInt("screensaverTimeoutMinutes", defaults.screensaverTimeoutMinutes),
+                screensaverPresetId = obj.optString("screensaverPresetId", "").takeIf { it.isNotBlank() && it != "null" },
                 screensaverCustomUri = obj.optString("screensaverCustomUri", "").takeIf { it.isNotBlank() && it != "null" },
                 screensaverClockStyle = enumOrDefault(obj.optString("screensaverClockStyle"), defaults.screensaverClockStyle),
                 screensaverPosition = enumOrDefault(obj.optString("screensaverPosition"), defaults.screensaverPosition),

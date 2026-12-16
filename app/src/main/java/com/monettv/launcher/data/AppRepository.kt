@@ -16,14 +16,21 @@ class AppRepository(private val context: Context) {
     suspend fun loadInstalledApps(): List<AppItem> = withContext(Dispatchers.IO) {
         val tvIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER)
         val mobileIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val queryFlags = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
+            PackageManager.MATCH_ALL
+        } else {
+            0
+        }
 
-        val tvPackages = pm.queryIntentActivities(tvIntent, PackageManager.MATCH_ALL)
-            .mapNotNull { it.activityInfo?.packageName }
-            .toSet()
+        val tvPackages = runCatching {
+            pm.queryIntentActivities(tvIntent, queryFlags)
+                .mapNotNull { it.activityInfo?.packageName }
+                .toSet()
+        }.getOrDefault(emptySet())
 
         val allResolveInfos = buildList {
-            addAll(pm.queryIntentActivities(tvIntent, PackageManager.MATCH_ALL))
-            addAll(pm.queryIntentActivities(mobileIntent, PackageManager.MATCH_ALL))
+            runCatching { addAll(pm.queryIntentActivities(tvIntent, queryFlags)) }
+            runCatching { addAll(pm.queryIntentActivities(mobileIntent, queryFlags)) }
         }
 
         val seen = mutableSetOf<String>()

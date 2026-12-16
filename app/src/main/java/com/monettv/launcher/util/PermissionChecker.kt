@@ -62,10 +62,7 @@ object PermissionChecker {
             !canResolve(context, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
 
         val heldRoleHome = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            runCatching {
-                val rm = context.getSystemService(android.app.role.RoleManager::class.java)
-                rm?.isRoleHeld(android.app.role.RoleManager.ROLE_HOME) == true
-            }.getOrDefault(false)
+            RoleHomeApi29.isHomeRoleHeld(context)
         } else {
             false
         }
@@ -77,7 +74,7 @@ object PermissionChecker {
         }.getOrDefault(false)
 
         // On Google TV / OEM firmwares that lock ROLE_HOME, active Home Accessibility
-        // already handles the Home button, so don't deadlock the user on #5.
+        // or Notification+Overlay Home Key Guard already handles the Home button.
         val defaultHome = heldRoleHome ||
             resolvedDefaultHome ||
             !canResolve(context, Intent(Settings.ACTION_HOME_SETTINGS)) ||
@@ -100,6 +97,27 @@ object PermissionChecker {
         ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
 
     private fun canResolve(context: Context, intent: Intent): Boolean = runCatching {
-        context.packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY) != null
+        val info = context.packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)
+        info != null && info.activityInfo?.exported != false
     }.getOrDefault(false)
+}
+
+@androidx.annotation.RequiresApi(Build.VERSION_CODES.Q)
+object RoleHomeApi29 {
+    fun isHomeRoleHeld(context: Context): Boolean = runCatching {
+        val rm = context.getSystemService(android.app.role.RoleManager::class.java)
+        rm != null && rm.isRoleHeld(android.app.role.RoleManager.ROLE_HOME)
+    }.getOrDefault(false)
+
+    fun createRequestHomeRoleIntent(context: Context): Intent? = runCatching {
+        val rm = context.getSystemService(android.app.role.RoleManager::class.java)
+        if (rm != null &&
+            rm.isRoleAvailable(android.app.role.RoleManager.ROLE_HOME) &&
+            !rm.isRoleHeld(android.app.role.RoleManager.ROLE_HOME)
+        ) {
+            rm.createRequestRoleIntent(android.app.role.RoleManager.ROLE_HOME)
+        } else {
+            null
+        }
+    }.getOrNull()
 }

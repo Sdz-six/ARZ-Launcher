@@ -87,6 +87,7 @@ import com.monettv.launcher.data.ThemeSource
 import com.monettv.launcher.data.WallpaperPreset
 import com.monettv.launcher.data.WallpaperPresets
 import com.monettv.launcher.ui.theme.s
+import kotlinx.coroutines.launch
 import kotlin.math.abs
 
 private enum class SettingsTab(val enTitle: String, val idTitle: String, val icon: ImageVector) {
@@ -103,6 +104,8 @@ fun SettingsScreen(
     viewModel: LauncherViewModel,
     onBack: () -> Unit,
     onPickCustomWallpaper: () -> Unit,
+    onPickScreensaverWallpaper: () -> Unit,
+    onUpdateFound: (com.monettv.launcher.util.UpdateInfo) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val prefs = state.preferences
@@ -187,10 +190,12 @@ fun SettingsScreen(
                 ) {
                     when (activeTab) {
                         SettingsTab.THEME -> item { ThemeTabContent(state, viewModel) }
-                        SettingsTab.WALLPAPER -> item { WallpaperTabContent(state, viewModel, onPickCustomWallpaper) }
+                        SettingsTab.WALLPAPER -> item {
+                            WallpaperTabContent(state, viewModel, onPickCustomWallpaper, onPickScreensaverWallpaper)
+                        }
                         SettingsTab.HOME -> item { HomeTabContent(state, viewModel) }
                         SettingsTab.APPS -> item { AppsTabContent(state, viewModel) }
-                        SettingsTab.SYSTEM -> item { SystemTabContent(state, viewModel) }
+                        SettingsTab.SYSTEM -> item { SystemTabContent(state, viewModel, onUpdateFound) }
                     }
                 }
             }
@@ -302,10 +307,15 @@ private fun ThemeTabContent(state: LauncherUiState, vm: LauncherViewModel) {
 }
 
 @Composable
-private fun WallpaperTabContent(state: LauncherUiState, vm: LauncherViewModel, onPickLocal: () -> Unit) {
+private fun WallpaperTabContent(
+    state: LauncherUiState,
+    vm: LauncherViewModel,
+    onPickLocal: () -> Unit,
+    onPickScreensaverLocal: () -> Unit
+) {
     val prefs = state.preferences
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        CompactSettingRow(s("Custom Wallpaper", "Wallpaper Kustom")) {
+        CompactSettingRow(s("Home Wallpaper", "Wallpaper Beranda")) {
             GlassPill(s("Send via QR", "Kirim via QR"), Icons.Rounded.QrCode2, selected = true, onClick = { vm.openQrTransfer() })
             GlassPill(s("Pick USB / STB", "Pilih USB / STB"), Icons.Rounded.Image, onClick = onPickLocal)
             if (prefs.customWallpaperUri != null) {
@@ -319,6 +329,36 @@ private fun WallpaperTabContent(state: LauncherUiState, vm: LauncherViewModel, o
                     preset = preset,
                     selected = prefs.customWallpaperUri == null && prefs.wallpaperPresetId == preset.id,
                     onClick = { vm.setWallpaperPreset(preset.id) }
+                )
+            }
+        }
+
+        CompactSettingRow(s("Screensaver Wallpaper", "Wallpaper Screensaver")) {
+            val followsHome = prefs.screensaverCustomUri == null && prefs.screensaverPresetId == null
+            GlassPill(
+                label = s("Same as Home", "Sama dgn Beranda"),
+                selected = followsHome,
+                onClick = { vm.setScreensaverPreset(null) }
+            )
+            GlassPill(
+                label = s("Pick USB / STB", "Pilih USB / STB"),
+                icon = Icons.Rounded.Image,
+                selected = prefs.screensaverCustomUri != null,
+                onClick = onPickScreensaverLocal
+            )
+            GlassPill(
+                label = s("Send via QR", "Kirim via QR"),
+                icon = Icons.Rounded.QrCode2,
+                onClick = { vm.openQrTransfer() }
+            )
+        }
+
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            items(WallpaperPresets.all, key = { "saver_${it.id}" }) { preset ->
+                CompactPresetTile(
+                    preset = preset,
+                    selected = prefs.screensaverCustomUri == null && prefs.screensaverPresetId == preset.id,
+                    onClick = { vm.setScreensaverPreset(preset.id) }
                 )
             }
         }
@@ -474,9 +514,43 @@ private fun AppsTabContent(state: LauncherUiState, vm: LauncherViewModel) {
 }
 
 @Composable
-private fun SystemTabContent(state: LauncherUiState, vm: LauncherViewModel) {
+private fun SystemTabContent(
+    state: LauncherUiState,
+    vm: LauncherViewModel,
+    onUpdateFound: (com.monettv.launcher.util.UpdateInfo) -> Unit
+) {
     val prefs = state.preferences
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var checkingUpdate by remember { mutableStateOf(false) }
+    var updateStatus by remember { mutableStateOf<String?>(null) }
+
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        CompactSettingRow(s("App Update (v${com.monettv.launcher.BuildConfig.VERSION_NAME})", "Update Aplikasi (v${com.monettv.launcher.BuildConfig.VERSION_NAME})")) {
+            val upToDateMsg = s("Already up to date", "Sudah versi terbaru")
+            GlassPill(
+                label = when {
+                    checkingUpdate -> s("Checking...", "Mengecek...")
+                    updateStatus != null -> updateStatus!!
+                    else -> s("Check for Updates", "Cek Update")
+                },
+                icon = Icons.Rounded.Refresh,
+                selected = true,
+                onClick = {
+                    if (checkingUpdate) return@GlassPill
+                    checkingUpdate = true
+                    updateStatus = null
+                    scope.launch {
+                        val upd = com.monettv.launcher.util.AppUpdater.checkForUpdate()
+                        checkingUpdate = false
+                        if (upd != null) {
+                            onUpdateFound(upd)
+                        } else {
+                            updateStatus = upToDateMsg
+                        }
+                    }
+                }
+            )
+        }
         CompactSettingRow("Screensaver Timeout") {
             listOf(s("Off", "Mati") to 0, s("2 Min", "2 Menit") to 2, s("5 Min", "5 Menit") to 5, s("10 Min", "10 Menit") to 10).forEach { (lbl, mins) ->
                 GlassPill(lbl, selected = prefs.screensaverTimeoutMinutes == mins, onClick = { vm.setScreensaverTimeout(mins) })

@@ -686,9 +686,36 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun setControlPanelSize(size: ControlPanelSize) = updatePrefs { it.copy(controlPanelSize = size) }
     fun setOnboardingCompleted(done: Boolean) = updatePrefs { it.copy(hasCompletedOnboarding = done) }
     fun openHomeLauncherSettings() {
-        val intent = Intent(Settings.ACTION_HOME_SETTINGS).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
-        runCatching { getApplication<Application>().startActivity(intent) }
-            .onFailure { openSystemSettings() }
+        val ctx = getApplication<Application>()
+        val pm = ctx.packageManager
+        val candidates = buildList {
+            add(Intent(Settings.ACTION_HOME_SETTINGS))
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
+                add(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
+            }
+            add(Intent(Settings.ACTION_SETTINGS))
+        }
+        for (base in candidates) {
+            val intent = base.apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
+            val resolved = runCatching {
+                pm.resolveActivity(intent, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)
+            }.getOrNull()
+            if (resolved != null && resolved.activityInfo?.exported != false) {
+                val ok = runCatching {
+                    ctx.startActivity(intent)
+                    true
+                }.getOrDefault(false)
+                if (ok) return
+            }
+        }
+        val lang = uiState.value.preferences.appLanguage
+        showToast(
+            com.monettv.launcher.ui.theme.tr(
+                "Default Home settings are locked on this TV. Home Key Guard via Notification + Overlay is already active.",
+                "Pengaturan Default Home tidak tersedia di STB ini. Penjaga tombol Home via Notifikasi + Overlay sudah aktif.",
+                lang
+            )
+        )
     }
     fun openOverlayPermissionSettings() {
         val ctx = getApplication<Application>()
@@ -732,6 +759,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             .onFailure { openSystemSettings() }
     }
     fun setScreensaverTimeout(mins: Int) = updatePrefs { it.copy(screensaverTimeoutMinutes = mins) }
+    fun setScreensaverPreset(presetId: String?) = updatePrefs {
+        it.copy(screensaverPresetId = presetId, screensaverCustomUri = null)
+    }
+    fun setScreensaverCustomUri(uri: String?) = updatePrefs {
+        it.copy(screensaverCustomUri = uri, screensaverPresetId = if (uri != null) null else it.screensaverPresetId)
+    }
     fun setScreensaverClockStyle(style: com.monettv.launcher.data.ScreensaverClockStyle) = updatePrefs {
         it.copy(screensaverClockStyle = style)
     }

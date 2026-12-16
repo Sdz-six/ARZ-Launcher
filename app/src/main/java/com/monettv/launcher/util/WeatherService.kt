@@ -1,5 +1,6 @@
 package com.monettv.launcher.util
 
+import com.monettv.launcher.data.AppLanguage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -16,6 +17,9 @@ data class WeatherInfo(
 ) {
     val formatted: String
         get() = "${temperatureC}° $conditionLabel"
+
+    fun formatted(lang: AppLanguage): String =
+        "${temperatureC}° ${WeatherService.localizedCondition(weatherCode, lang)}"
 }
 
 object WeatherService {
@@ -24,7 +28,7 @@ object WeatherService {
         val cleanCity = cityName.trim().ifBlank { "Jakarta" }
         runCatching {
             val encoded = URLEncoder.encode(cleanCity, "UTF-8")
-            val geoJson = httpGet("https://geocoding-api.open-meteo.com/v1/search?name=$encoded&count=1&language=id&format=json")
+            val geoJson = httpGet("https://geocoding-api.open-meteo.com/v1/search?name=$encoded&count=1&language=en&format=json")
                 ?: return@runCatching null
             val results = JSONObject(geoJson).optJSONArray("results") ?: return@runCatching null
             if (results.length() == 0) return@runCatching null
@@ -45,7 +49,7 @@ object WeatherService {
 
             WeatherInfo(
                 temperatureC = temp,
-                conditionLabel = mapWmoCode(code),
+                conditionLabel = localizedCondition(code, AppLanguage.EN),
                 city = resolvedName,
                 weatherCode = code,
                 isDay = isDay
@@ -68,16 +72,31 @@ object WeatherService {
         }
     }
 
-    private fun mapWmoCode(code: Int): String = when (code) {
-        0 -> "Cerah"
-        1, 2 -> "Cerah Berawan"
-        3 -> "Berawan"
-        45, 48 -> "Berkabut"
-        51, 53, 55, 56, 57 -> "Gerimis"
-        61, 63, 65, 66, 67 -> "Hujan"
-        71, 73, 75, 77 -> "Salju"
-        80, 81, 82 -> "Hujan Deras"
-        95, 96, 99 -> "Badai Petir"
-        else -> "Berawan"
+    fun localizedCondition(code: Int, lang: AppLanguage): String = if (lang == AppLanguage.EN) {
+        when (code) {
+            0 -> "Clear"
+            1, 2 -> "Partly Cloudy"
+            3 -> "Cloudy"
+            45, 48 -> "Foggy"
+            51, 53, 55, 56, 57 -> "Drizzle"
+            61, 63, 65, 66, 67 -> "Rain"
+            71, 73, 75, 77 -> "Snow"
+            80, 81, 82 -> "Heavy Rain"
+            95, 96, 99 -> "Thunderstorm"
+            else -> "Cloudy"
+        }
+    } else {
+        when (code) {
+            0 -> "Cerah"
+            1, 2 -> "Cerah Berawan"
+            3 -> "Berawan"
+            45, 48 -> "Berkabut"
+            51, 53, 55, 56, 57 -> "Gerimis"
+            61, 63, 65, 66, 67 -> "Hujan"
+            71, 73, 75, 77 -> "Salju"
+            80, 81, 82 -> "Hujan Deras"
+            95, 96, 99 -> "Badai Petir"
+            else -> "Berawan"
+        }
     }
 }

@@ -135,7 +135,7 @@ class QrTransferServer(
                 }
 
                 method == "POST" && path == "/restore-backup" -> {
-                    if (contentLength <= 0 || contentLength > 2 * 1024 * 1024) {
+                    if (contentLength <= 0 || contentLength > 20 * 1024 * 1024) {
                         sendResponse(output, "400 Bad Request", "text/plain", "File backup tidak valid".toByteArray())
                         return
                     }

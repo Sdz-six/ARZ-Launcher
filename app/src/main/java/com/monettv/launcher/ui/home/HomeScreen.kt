@@ -647,7 +647,7 @@ fun HomeClockAndWeatherBlock(
                         modifier = Modifier.size(17.dp)
                     )
                     Text(
-                        text = weather?.formatted ?: weatherCity,
+                        text = weather?.formatted(appLang) ?: weatherCity,
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Normal),
                         color = Color.White.copy(alpha = 0.85f)
                     )
@@ -681,7 +681,7 @@ fun HomeClockAndWeatherBlock(
                         modifier = Modifier.size(17.dp)
                     )
                     Text(
-                        text = weather?.formatted ?: weatherCity,
+                        text = weather?.formatted(appLang) ?: weatherCity,
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Normal),
                         color = Color.White.copy(alpha = 0.85f)
                     )

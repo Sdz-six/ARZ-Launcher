@@ -954,7 +954,7 @@ fun ScreensaverOverlay(
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
-                        text = weather?.formatted ?: "--°",
+                        text = weather?.formatted(com.monettv.launcher.ui.theme.LocalAppLanguage.current) ?: "--°",
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontSize = 14.5.sp,
                             fontWeight = FontWeight.Normal
