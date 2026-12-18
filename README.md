@@ -19,7 +19,7 @@
 
 ---
 
-## 📸 Screenshots
+## <img src="https://img.icons8.com/dusk/64/camera.png" width="26" align="absmiddle" /> Screenshots
 
 <table>
   <tr>
@@ -52,7 +52,7 @@
 
 ---
 
-## ✨ Features
+## <img src="https://img.icons8.com/dusk/64/star.png" width="26" align="absmiddle" /> Features
 
 - **Frosted Glass & Dynamic Monet UI** — Clean, distraction-free home screen with adaptive colors extracted from your wallpaper or manual accent presets.
 - **TV Remote & Touch Friendly** — Smooth D-Pad navigation, double-click OK/Enter on any app icon to open the App Action Menu (Pin, Rename, Hide, Lock with PIN, App Info, Uninstall), plus full touch/mouse support.
@@ -67,7 +67,7 @@
 
 ---
 
-## 📺 Supported Devices
+## <img src="https://img.icons8.com/dusk/64/tv.png" width="26" align="absmiddle" /> Supported Devices
 
 Works on **Android 5.0 (Lollipop), 6, 7, 8, 9, 10, 11, 12, 13, and 14+ (API 21–34)** — all hardware features such as touchscreen, GPS, Wi-Fi, and Bluetooth are optional:
 
@@ -76,7 +76,7 @@ Works on **Android 5.0 (Lollipop), 6, 7, 8, 9, 10, 11, 12, 13, and 14+ (API 21�
 
 ---
 
-## 📥 Download & Install
+## <img src="https://img.icons8.com/dusk/64/download.png" width="26" align="absmiddle" /> Download & Install
 
 1. Go to the [**Releases**](https://github.com/Sdz-six/ARZ-Launcher/releases/latest) page.
 2. Download **`ARZ.Launcher.apk`**.
@@ -85,7 +85,7 @@ Works on **Android 5.0 (Lollipop), 6, 7, 8, 9, 10, 11, 12, 13, and 14+ (API 21�
 
 ---
 
-## 🛠️ Build from Source
+## <img src="https://img.icons8.com/dusk/64/maintenance.png" width="26" align="absmiddle" /> Build from Source
 
 ```bash
 git clone https://github.com/Sdz-six/ARZ-Launcher.git
@@ -97,7 +97,7 @@ The output APK will be generated at `app/build/outputs/apk/release/ARZ Launcher.
 
 ---
 
-## ❤️ Support & Contact
+## <img src="https://img.icons8.com/dusk/64/like.png" width="26" align="absmiddle" /> Support & Contact
 
 - **Support Development:** [SociaBuzz Tribe](https://sociabuzz.com/sidzsz/tribe)
 - **Contact / Bug Report:** [sidzzzjago@gmail.com](mailto:sidzzzjago@gmail.com)
