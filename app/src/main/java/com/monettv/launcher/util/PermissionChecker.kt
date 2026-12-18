@@ -24,16 +24,13 @@ data class PermissionSnapshot(
     val needsBluetooth: Boolean = false
 ) {
     val allGranted: Boolean
-        get() = location && notificationAccess && overlay && defaultHome &&
-            (!needsBluetooth || bluetooth)
+        get() = location && notificationAccess && overlay
 
     val missingCount: Int
-        get() = listOfNotNull(
+        get() = listOf(
             location,
             notificationAccess,
-            overlay,
-            defaultHome,
-            if (needsBluetooth) bluetooth else null
+            overlay
         ).count { !it }
 }
 

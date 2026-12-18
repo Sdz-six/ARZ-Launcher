@@ -59,6 +59,7 @@ class MainActivity : ComponentActivity() {
     private var showLocalWallpaperPicker = androidx.compose.runtime.mutableStateOf(false)
     private var wallpaperPickForScreensaver = androidx.compose.runtime.mutableStateOf(false)
     private var availableUpdate = androidx.compose.runtime.mutableStateOf<com.monettv.launcher.util.UpdateInfo?>(null)
+    private var showUpdateDialog = androidx.compose.runtime.mutableStateOf(false)
 
     private val requestMediaPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -215,6 +216,7 @@ class MainActivity : ComponentActivity() {
                     val upd = com.monettv.launcher.util.AppUpdater.checkForUpdate()
                     if (upd != null) {
                         availableUpdate.value = upd
+                        showUpdateDialog.value = true
                     }
                 }
             }
@@ -314,7 +316,9 @@ class MainActivity : ComponentActivity() {
                                 onMediaPlayPause = viewModel::mediaPlayPause,
                                 onMediaNext = viewModel::mediaNext,
                                 onMediaSeekTo = viewModel::mediaSeekTo,
-                                onGrantMediaAccess = viewModel::openNotificationAccessSettings
+                                onGrantMediaAccess = viewModel::openNotificationAccessSettings,
+                                hasUpdateAvailable = availableUpdate.value != null,
+                                onOpenUpdateDialog = { showUpdateDialog.value = true }
                             )
 
                             LauncherScreen.APP_DRAWER -> AppDrawerScreen(
@@ -334,7 +338,10 @@ class MainActivity : ComponentActivity() {
                                 onBack = { viewModel.navigateTo(LauncherScreen.HOME) },
                                 onPickCustomWallpaper = { openWallpaperPicker(forScreensaver = false) },
                                 onPickScreensaverWallpaper = { openWallpaperPicker(forScreensaver = true) },
-                                onUpdateFound = { upd -> availableUpdate.value = upd }
+                                onUpdateFound = { upd ->
+                                    availableUpdate.value = upd
+                                    showUpdateDialog.value = true
+                                }
                             )
                         }
                     }
@@ -420,11 +427,13 @@ class MainActivity : ComponentActivity() {
                     }
 
                     // Auto-Update Available Dialog
-                    availableUpdate.value?.let { upd ->
-                        com.monettv.launcher.util.UpdateAvailableDialog(
-                            update = upd,
-                            onDismiss = { availableUpdate.value = null }
-                        )
+                    if (showUpdateDialog.value) {
+                        availableUpdate.value?.let { upd ->
+                            com.monettv.launcher.util.UpdateAvailableDialog(
+                                update = upd,
+                                onDismiss = { showUpdateDialog.value = false }
+                            )
+                        }
                     }
 
                     // Per-App PIN Lock Dialog

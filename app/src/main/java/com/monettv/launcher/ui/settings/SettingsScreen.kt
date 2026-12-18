@@ -593,8 +593,7 @@ private fun SystemTabContent(
             GlassPill(s("QR Transfer", "Transfer QR"), Icons.Rounded.QrCode2, selected = true, onClick = { vm.openQrTransfer() })
         }
 
-        CompactSettingRow(s("Default Launcher & Permissions", "Launcher Utama & Izin")) {
-            GlassPill(s("Set Default Launcher", "Jadikan Launcher Utama"), Icons.Rounded.Settings, selected = true, onClick = { vm.openHomeLauncherSettings() })
+        CompactSettingRow(s("Permissions", "Izin Aplikasi")) {
             GlassPill(s("Display Over Other Apps", "Tampilkan di Atas Aplikasi"), onClick = { vm.openOverlayPermissionSettings() })
             GlassPill(s("Show Permissions Guide", "Tampilkan Panduan Izin"), onClick = { vm.setOnboardingCompleted(false) })
         }

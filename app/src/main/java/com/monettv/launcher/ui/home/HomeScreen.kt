@@ -52,6 +52,7 @@ import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Thunderstorm
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.WbSunny
@@ -125,6 +126,8 @@ fun HomeScreen(
     onMediaNext: () -> Unit,
     onMediaSeekTo: (Long) -> Unit,
     onGrantMediaAccess: () -> Unit,
+    hasUpdateAvailable: Boolean = false,
+    onOpenUpdateDialog: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val prefs = state.preferences
@@ -172,12 +175,22 @@ fun HomeScreen(
             }
         }
 
-        // Top-right Control Panel button only
-        Box(
+        // Top-right Update Reminder Badge (if available) + Control Panel button
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .padding(top = 26.dp, end = 34.dp)
         ) {
+            if (hasUpdateAvailable) {
+                com.monettv.launcher.ui.components.TvActionPill(
+                    label = com.monettv.launcher.ui.theme.s("Update Available", "Update Tersedia"),
+                    icon = Icons.Rounded.SystemUpdate,
+                    selected = true,
+                    onClick = onOpenUpdateDialog
+                )
+            }
             TopRightControlButton(onClick = onOpenControlPanel)
         }
 

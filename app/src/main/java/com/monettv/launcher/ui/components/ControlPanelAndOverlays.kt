@@ -1134,24 +1134,10 @@ fun OnboardingPermissionsDialog(
                         )
                         PermissionStatusRow(
                             icon = Icons.Rounded.Settings,
-                            label = com.monettv.launcher.ui.theme.s("3. Display Over Other Apps (Overlay)", "3. Tampilkan di Atas Aplikasi Lain (Overlay)"),
+                            label = com.monettv.launcher.ui.theme.s("3. Display Over Other Apps (Overlay & Autostart)", "3. Tampilkan di Atas Aplikasi Lain (Overlay & Autostart)"),
                             granted = permissions.overlay,
                             onClick = onGrantOverlay
                         )
-                        PermissionStatusRow(
-                            icon = Icons.Rounded.Settings,
-                            label = com.monettv.launcher.ui.theme.s("4. Set as Default Launcher (Default Home)", "4. Jadikan Launcher Utama (Default Home)"),
-                            granted = permissions.defaultHome,
-                            onClick = onSetDefaultHome
-                        )
-                        if (permissions.needsBluetooth) {
-                            PermissionStatusRow(
-                                icon = Icons.Rounded.Bluetooth,
-                                label = com.monettv.launcher.ui.theme.s("5. Nearby Devices / Bluetooth (Remote Battery)", "5. Perangkat Terdekat / Bluetooth (Baterai Remote)"),
-                                granted = permissions.bluetooth,
-                                onClick = onGrantBluetooth
-                            )
-                        }
 
                         blockedWarning?.let { warn ->
                             Surface(
