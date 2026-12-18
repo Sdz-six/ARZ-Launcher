@@ -105,6 +105,7 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onPickCustomWallpaper: () -> Unit,
     onPickScreensaverWallpaper: () -> Unit,
+    onPickRestoreBackup: () -> Unit = {},
     onUpdateFound: (com.monettv.launcher.util.UpdateInfo) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -195,7 +196,7 @@ fun SettingsScreen(
                         }
                         SettingsTab.HOME -> item { HomeTabContent(state, viewModel) }
                         SettingsTab.APPS -> item { AppsTabContent(state, viewModel) }
-                        SettingsTab.SYSTEM -> item { SystemTabContent(state, viewModel, onUpdateFound) }
+                        SettingsTab.SYSTEM -> item { SystemTabContent(state, viewModel, onPickRestoreBackup, onUpdateFound) }
                     }
                 }
             }
@@ -517,6 +518,7 @@ private fun AppsTabContent(state: LauncherUiState, vm: LauncherViewModel) {
 private fun SystemTabContent(
     state: LauncherUiState,
     vm: LauncherViewModel,
+    onPickRestoreBackup: () -> Unit,
     onUpdateFound: (com.monettv.launcher.util.UpdateInfo) -> Unit
 ) {
     val prefs = state.preferences
@@ -589,7 +591,7 @@ private fun SystemTabContent(
 
         CompactSettingRow("Backup & Restore") {
             GlassPill(s("Save Local", "Simpan Lokal"), Icons.Rounded.Backup, onClick = { vm.exportBackupLocal() })
-            GlassPill(s("Restore", "Pulihkan"), Icons.Rounded.Restore, onClick = { vm.restoreBackupLocal() })
+            GlassPill(s("Restore", "Pulihkan"), Icons.Rounded.Restore, onClick = onPickRestoreBackup)
             GlassPill(s("QR Transfer", "Transfer QR"), Icons.Rounded.QrCode2, selected = true, onClick = { vm.openQrTransfer() })
         }
 

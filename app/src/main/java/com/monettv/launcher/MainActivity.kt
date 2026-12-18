@@ -57,6 +57,7 @@ class MainActivity : ComponentActivity() {
     private var locationRefreshSignal = mutableIntStateOf(0)
     private var mediaPermissionSignal = mutableIntStateOf(0)
     private var showLocalWallpaperPicker = androidx.compose.runtime.mutableStateOf(false)
+    private var showLocalBackupPicker = androidx.compose.runtime.mutableStateOf(false)
     private var wallpaperPickForScreensaver = androidx.compose.runtime.mutableStateOf(false)
     private var availableUpdate = androidx.compose.runtime.mutableStateOf<com.monettv.launcher.util.UpdateInfo?>(null)
     private var showUpdateDialog = androidx.compose.runtime.mutableStateOf(false)
@@ -103,6 +104,26 @@ class MainActivity : ComponentActivity() {
             viewModel.setCustomWallpaperUri(saved)
         }
         showLocalWallpaperPicker.value = false
+    }
+
+    private val pickExternalBackupLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val uri = result.data?.data ?: return@registerForActivityResult
+        val json = runCatching {
+            contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+        }.getOrNull()
+        if (!json.isNullOrBlank()) {
+            viewModel.restoreBackupFromJson(json)
+            showLocalBackupPicker.value = false
+        } else {
+            val lang = viewModel.uiState.value.preferences.appLanguage
+            Toast.makeText(
+                this,
+                com.monettv.launcher.ui.theme.tr("Could not read backup file.", "Gagal membaca file backup.", lang),
+                Toast.LENGTH_LONG
+            ).show()
+        }
     }
 
     private val packageReceiver = object : BroadcastReceiver() {
@@ -338,6 +359,7 @@ class MainActivity : ComponentActivity() {
                                 onBack = { viewModel.navigateTo(LauncherScreen.HOME) },
                                 onPickCustomWallpaper = { openWallpaperPicker(forScreensaver = false) },
                                 onPickScreensaverWallpaper = { openWallpaperPicker(forScreensaver = true) },
+                                onPickRestoreBackup = ::openBackupPicker,
                                 onUpdateFound = { upd ->
                                     availableUpdate.value = upd
                                     showUpdateDialog.value = true
@@ -423,6 +445,22 @@ class MainActivity : ComponentActivity() {
                                 }
                             },
                             onDismiss = { showLocalWallpaperPicker.value = false }
+                        )
+                    }
+
+                    // Built-in TV / USB Local Backup Picker Dialog
+                    if (showLocalBackupPicker.value) {
+                        com.monettv.launcher.ui.components.LocalBackupPickerDialog(
+                            permissionRefreshKey = mediaPermissionSignal.intValue,
+                            onRequestPermission = {
+                                com.monettv.launcher.ui.components.requiredMediaPermission()?.let { perm ->
+                                    requestMediaPermissionLauncher.launch(perm)
+                                }
+                            },
+                            onOpenExternalPicker = ::openExternalBackupPicker,
+                            onOpenQrTransfer = { viewModel.openQrTransfer() },
+                            onRestoreJson = { json -> viewModel.restoreBackupFromJson(json) },
+                            onDismiss = { showLocalBackupPicker.value = false }
                         )
                     }
 
@@ -579,6 +617,51 @@ class MainActivity : ComponentActivity() {
                 runCatching { requestMediaPermissionLauncher.launch(perm) }
             }
         }
+    }
+
+    private fun openBackupPicker() {
+        showLocalBackupPicker.value = true
+        if (!com.monettv.launcher.ui.components.hasMediaReadPermission(this)) {
+            com.monettv.launcher.ui.components.requiredMediaPermission()?.let { perm ->
+                runCatching { requestMediaPermissionLauncher.launch(perm) }
+            }
+        }
+    }
+
+    private fun openExternalBackupPicker() {
+        val candidates = listOf(
+            Intent(Intent.ACTION_GET_CONTENT).apply {
+                type = "application/json"
+                addCategory(Intent.CATEGORY_OPENABLE)
+            },
+            Intent(Intent.ACTION_GET_CONTENT).apply {
+                type = "*/*"
+                addCategory(Intent.CATEGORY_OPENABLE)
+            },
+            Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                type = "*/*"
+                addCategory(Intent.CATEGORY_OPENABLE)
+            }
+        )
+        for (intent in candidates) {
+            if (intent.resolveActivity(packageManager) != null) {
+                val launched = runCatching {
+                    pickExternalBackupLauncher.launch(intent)
+                    true
+                }.getOrDefault(false)
+                if (launched) return
+            }
+        }
+        val lang = viewModel.uiState.value.preferences.appLanguage
+        Toast.makeText(
+            this,
+            com.monettv.launcher.ui.theme.tr(
+                "No external file manager found. Put backup .json in Download/USB or use QR Transfer.",
+                "Aplikasi File Manager tidak tersedia. Taruh file backup .json di Download/USB atau gunakan Transfer QR.",
+                lang
+            ),
+            Toast.LENGTH_LONG
+        ).show()
     }
 
     private fun openExternalWallpaperPicker() {

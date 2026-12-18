@@ -799,7 +799,22 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun restoreBackupLocal() {
         viewModelScope.launch {
             val ok = prefsRepository.restoreBackupFromFile()
-            showToast(if (ok) "Backup berhasil dipulihkan!" else "File backup belum ditemukan.")
+            val lang = uiState.value.preferences.appLanguage
+            showToast(
+                if (ok) com.monettv.launcher.ui.theme.tr("Backup & wallpaper restored!", "Backup & wallpaper berhasil dipulihkan!", lang)
+                else com.monettv.launcher.ui.theme.tr("Backup file not found.", "File backup belum ditemukan.", lang)
+            )
+        }
+    }
+
+    fun restoreBackupFromJson(json: String) {
+        viewModelScope.launch {
+            val ok = prefsRepository.importBackupJson(json)
+            val lang = uiState.value.preferences.appLanguage
+            showToast(
+                if (ok) com.monettv.launcher.ui.theme.tr("Backup & wallpaper restored!", "Backup & wallpaper berhasil dipulihkan!", lang)
+                else com.monettv.launcher.ui.theme.tr("Invalid backup file.", "File backup tidak valid.", lang)
+            )
         }
     }
 

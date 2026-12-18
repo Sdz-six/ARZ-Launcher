@@ -37,8 +37,17 @@ class LauncherPreferencesRepository(private val context: Context) {
     suspend fun getCurrent(): LauncherPreferences = preferencesFlow.first()
 
     suspend fun exportBackupToFile(): File {
+        val json = exportBackupJson()
         val file = File(context.filesDir, "arz_launcher_backup.json")
-        file.writeText(exportBackupJson())
+        file.writeText(json)
+        runCatching {
+            val dlDir = android.os.Environment.getExternalStoragePublicDirectory(
+                android.os.Environment.DIRECTORY_DOWNLOADS
+            )
+            if (dlDir != null && (dlDir.exists() || dlDir.mkdirs()) && dlDir.canWrite()) {
+                File(dlDir, "arz_launcher_backup.json").writeText(json)
+            }
+        }
         return file
     }
 
