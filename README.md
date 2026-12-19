@@ -4,7 +4,7 @@
 
 **A clean, fast, ad-free Frosted Glass launcher for Android TV, Google TV, and Set-Top Boxes (STB).**
 
-<a href="https://github.com/Sdz-six/ARZ-Launcher/releases/latest"><img src="https://img.shields.io/github/v/release/Sdz-six/ARZ-Launcher?style=plastic&label=Latest%20Release&color=brightgreen&labelColor=555555" alt="Latest Release" width="178"/></a>
+<a href="https://github.com/Sdz-six/ARZ-Launcher/releases/latest"><img src="https://img.shields.io/github/v/release/Sdz-six/ARZ-Launcher?style=plastic&label=Latest%20Release&color=brightgreen&labelColor=555555" alt="Latest Release" width="190"/></a>
 <a href="https://github.com/Sdz-six/ARZ-Launcher/releases"><img src="https://img.shields.io/github/downloads/Sdz-six/ARZ-Launcher/total?style=plastic&label=Total%20Downloads&color=brightgreen&labelColor=555555" alt="Total Downloads" width="174"/></a>
 <a href="https://github.com/Sdz-six/ARZ-Launcher/stargazers"><img src="https://img.shields.io/github/stars/Sdz-six/ARZ-Launcher?style=plastic&label=GitHub%20Stars&color=brightgreen&labelColor=555555" alt="GitHub Stars" width="138"/></a>
 
