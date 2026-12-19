@@ -8,7 +8,7 @@
 [![Latest Release](https://img.shields.io/github/v/release/Sdz-six/ARZ-Launcher?label=Download%20APK&color=2563EB)](https://github.com/Sdz-six/ARZ-Launcher/releases/latest)
 [![Total Downloads](https://img.shields.io/github/downloads/Sdz-six/ARZ-Launcher/total?label=Downloads&color=16A34A)](https://github.com/Sdz-six/ARZ-Launcher/releases)
 [![GitHub Stars](https://img.shields.io/github/stars/Sdz-six/ARZ-Launcher?style=social)](https://github.com/Sdz-six/ARZ-Launcher/stargazers)
-![Visitors](https://komarev.com/ghpvc/?username=Sdz-six-ARZ-Launcher&label=Visitors&color=7C3AED)
+![Visitors](https://komarev.com/ghpvc/?username=Sdz-six-ARZ-Launcher&label=Visitors&color=7C3AED&base=516)
 ![Android](https://img.shields.io/badge/Android-5.0%2B%20(API%2021%E2%80%9334)-3DDC84?logo=android&logoColor=white)
 
 > If you enjoy **ARZ Launcher**, please consider giving this repository a **⭐ Star** to support future updates!
