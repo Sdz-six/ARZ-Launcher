@@ -4,12 +4,10 @@
 
 **A clean, fast, ad-free Frosted Glass launcher for Android TV, Google TV, and Set-Top Boxes (STB).**
 
-[![Build Release APK](https://github.com/Sdz-six/ARZ-Launcher/actions/workflows/build-release.yml/badge.svg)](https://github.com/Sdz-six/ARZ-Launcher/actions/workflows/build-release.yml)
-[![Latest Release](https://img.shields.io/github/v/release/Sdz-six/ARZ-Launcher?label=Download%20APK&color=2563EB)](https://github.com/Sdz-six/ARZ-Launcher/releases/latest)
-[![Total Downloads](https://img.shields.io/github/downloads/Sdz-six/ARZ-Launcher/total?label=Downloads&color=16A34A)](https://github.com/Sdz-six/ARZ-Launcher/releases)
-[![GitHub Stars](https://img.shields.io/github/stars/Sdz-six/ARZ-Launcher?style=social)](https://github.com/Sdz-six/ARZ-Launcher/stargazers)
-![Visitors](https://komarev.com/ghpvc/?username=Sdz-six-ARZ-Launcher&label=Visitors&color=7C3AED&base=516)
-![Android](https://img.shields.io/badge/Android-5.0%2B%20(API%2021%E2%80%9334)-3DDC84?logo=android&logoColor=white)
+[![Build Release APK](https://img.shields.io/github/actions/workflow/status/Sdz-six/ARZ-Launcher/build-release.yml?branch=main&style=plastic&label=Build%20Release%20APK&labelColor=555555)](https://github.com/Sdz-six/ARZ-Launcher/actions/workflows/build-release.yml)
+[![Latest Release](https://img.shields.io/github/v/release/Sdz-six/ARZ-Launcher?style=plastic&label=Latest%20Release&color=brightgreen&labelColor=555555)](https://github.com/Sdz-six/ARZ-Launcher/releases/latest)
+[![Total Downloads](https://img.shields.io/github/downloads/Sdz-six/ARZ-Launcher/total?style=plastic&label=Total%20Downloads&color=brightgreen&labelColor=555555)](https://github.com/Sdz-six/ARZ-Launcher/releases)
+[![GitHub Stars](https://img.shields.io/github/stars/Sdz-six/ARZ-Launcher?style=plastic&label=GitHub%20Stars&color=brightgreen&labelColor=555555)](https://github.com/Sdz-six/ARZ-Launcher/stargazers)
 
 > If you enjoy **ARZ Launcher**, please consider giving this repository a **⭐ Star** to support future updates!
 
