@@ -106,15 +106,18 @@ fun ArzWallpaperBackground(
         Box(modifier = Modifier.fillMaxSize().then(blurModifier)) {
             if (!customWallpaperUri.isNullOrBlank()) {
                 val context = LocalContext.current
-                val modelData: Any = if (customWallpaperUri.startsWith("/")) {
-                    File(customWallpaperUri)
-                } else {
-                    customWallpaperUri
+                val modelData: Any = when {
+                    customWallpaperUri.startsWith("/") -> File(customWallpaperUri)
+                    customWallpaperUri.startsWith("file://") -> {
+                        val path = android.net.Uri.parse(customWallpaperUri).path
+                        if (!path.isNullOrBlank()) File(path) else customWallpaperUri
+                    }
+                    else -> customWallpaperUri
                 }
                 val request = remember(modelData) {
                     ImageRequest.Builder(context)
                         .data(modelData)
-                        .size(coil.size.Size.ORIGINAL)
+                        .size(1920, 1080)
                         .crossfade(false)
                         .build()
                 }

@@ -120,17 +120,15 @@ class QrTransferServer(
                         return
                     }
                     val body = readExactBytes(input, contentLength)
-                    val dir = File(context.filesDir, "wallpapers").apply { mkdirs() }
-                    val prefix = if (path == "/upload-wallpaper") "wall_" else "saver_"
-                    val outFile = File(dir, "${prefix}${System.currentTimeMillis()}.jpg")
-                    outFile.writeBytes(body)
+                    val prefix = if (path == "/upload-wallpaper") "wall" else "saver"
+                    val savedUri = WallpaperImageHelper.saveDownsampledBytes(context, body, prefix)
 
                     // Send HTTP 200 OK first before callback closes the server
                     sendResponse(output, "200 OK", "text/plain; charset=utf-8", "Berhasil dikirim ke ARZ Launcher!".toByteArray())
                     if (path == "/upload-wallpaper") {
-                        onWallpaperUploaded(outFile.absolutePath)
+                        onWallpaperUploaded(savedUri)
                     } else {
-                        onScreensaverUploaded(outFile.absolutePath)
+                        onScreensaverUploaded(savedUri)
                     }
                 }
 
@@ -497,7 +495,7 @@ class QrTransferServer(
                   const st = document.getElementById('dlStatus');
                   st.style.color='#FDE68A'; st.textContent='Menyiapkan backup...';
                   const ctrl = new AbortController();
-                  const timer = setTimeout(() => ctrl.abort(), 10000);
+                  const timer = setTimeout(() => ctrl.abort(), 60000);
                   try {
                     const res = await fetch('/backup.json', { signal: ctrl.signal });
                     clearTimeout(timer);

@@ -36,19 +36,60 @@ class LauncherPreferencesRepository(private val context: Context) {
 
     suspend fun getCurrent(): LauncherPreferences = preferencesFlow.first()
 
-    suspend fun exportBackupToFile(): File {
+    data class BackupSaveResult(val internalFile: File, val savedToDownloads: Boolean)
+
+    suspend fun exportBackupToFile(): BackupSaveResult {
         val json = exportBackupJson()
         val file = File(context.filesDir, "arz_launcher_backup.json")
         file.writeText(json)
-        runCatching {
-            val dlDir = android.os.Environment.getExternalStoragePublicDirectory(
-                android.os.Environment.DIRECTORY_DOWNLOADS
-            )
-            if (dlDir != null && (dlDir.exists() || dlDir.mkdirs()) && dlDir.canWrite()) {
-                File(dlDir, "arz_launcher_backup.json").writeText(json)
-            }
+
+        var savedToDownloads = false
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+            savedToDownloads = runCatching {
+                val resolver = context.contentResolver
+                val collection = android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI
+                // Remove previous copy with the same display name so Download stays clean
+                runCatching {
+                    resolver.delete(
+                        collection,
+                        "${android.provider.MediaStore.MediaColumns.DISPLAY_NAME} = ?",
+                        arrayOf("arz_launcher_backup.json")
+                    )
+                }
+                val values = android.content.ContentValues().apply {
+                    put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, "arz_launcher_backup.json")
+                    put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "application/json")
+                    put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS)
+                    put(android.provider.MediaStore.MediaColumns.IS_PENDING, 1)
+                }
+                val uri = resolver.insert(collection, values)
+                if (uri != null) {
+                    resolver.openOutputStream(uri)?.use { out ->
+                        out.write(json.toByteArray(Charsets.UTF_8))
+                    }
+                    val doneValues = android.content.ContentValues().apply {
+                        put(android.provider.MediaStore.MediaColumns.IS_PENDING, 0)
+                    }
+                    resolver.update(uri, doneValues, null, null)
+                    true
+                } else {
+                    false
+                }
+            }.getOrDefault(false)
+        } else {
+            savedToDownloads = runCatching {
+                val dlDir = android.os.Environment.getExternalStoragePublicDirectory(
+                    android.os.Environment.DIRECTORY_DOWNLOADS
+                )
+                if (dlDir != null && (dlDir.exists() || dlDir.mkdirs()) && dlDir.canWrite()) {
+                    File(dlDir, "arz_launcher_backup.json").writeText(json)
+                    true
+                } else {
+                    false
+                }
+            }.getOrDefault(false)
         }
-        return file
+        return BackupSaveResult(internalFile = file, savedToDownloads = savedToDownloads)
     }
 
     suspend fun exportBackupJson(): String {
@@ -114,18 +155,12 @@ class LauncherPreferencesRepository(private val context: Context) {
 
     private fun encodeImageToBase64(uriStr: String?): String? = runCatching {
         if (uriStr.isNullOrBlank()) return null
-        val boundsOpts = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        openImageStream(uriStr)?.use { android.graphics.BitmapFactory.decodeStream(it, null, boundsOpts) }
-            ?: return null
-        if (boundsOpts.outWidth <= 0 || boundsOpts.outHeight <= 0) return null
-
-        var sample = 1
-        while (boundsOpts.outWidth / sample > 1920 || boundsOpts.outHeight / sample > 1080) {
-            sample *= 2
-        }
-        val decodeOpts = android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }
-        val bmp = openImageStream(uriStr)?.use { android.graphics.BitmapFactory.decodeStream(it, null, decodeOpts) }
-            ?: return null
+        val bmp = com.monettv.launcher.util.WallpaperImageHelper.decodeSampledBitmap(
+            context = context,
+            uriStr = uriStr,
+            maxWidth = 1920,
+            maxHeight = 1080
+        ) ?: return null
         val baos = java.io.ByteArrayOutputStream()
         bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 84, baos)
         bmp.recycle()

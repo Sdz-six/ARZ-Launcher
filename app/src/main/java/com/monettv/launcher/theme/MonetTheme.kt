@@ -38,16 +38,12 @@ object MonetPaletteExtractor {
     suspend fun extractSeedFromUri(context: Context, uriString: String): Long? =
         withContext(Dispatchers.IO) {
             runCatching {
-                val options = BitmapFactory.Options().apply { inSampleSize = 4 }
-                val bitmap = if (uriString.startsWith("/")) {
-                    val f = File(uriString)
-                    if (f.exists()) BitmapFactory.decodeFile(f.absolutePath, options) else null
-                } else {
-                    val uri = Uri.parse(uriString)
-                    context.contentResolver.openInputStream(uri)?.use { stream ->
-                        BitmapFactory.decodeStream(stream, null, options)
-                    }
-                } ?: return@runCatching null
+                val bitmap = com.monettv.launcher.util.WallpaperImageHelper.decodeSampledBitmap(
+                    context = context,
+                    uriStr = uriString,
+                    maxWidth = 160,
+                    maxHeight = 160
+                ) ?: return@runCatching null
 
                 val palette = Palette.from(bitmap).maximumColorCount(16).generate()
                 bitmap.recycle()

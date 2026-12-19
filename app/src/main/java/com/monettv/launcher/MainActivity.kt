@@ -111,7 +111,11 @@ class MainActivity : ComponentActivity() {
     ) { result ->
         val uri = result.data?.data ?: return@registerForActivityResult
         val json = runCatching {
-            contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+            if (uri.scheme == "file" && !uri.path.isNullOrBlank()) {
+                java.io.File(uri.path!!).readText()
+            } else {
+                contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+            }
         }.getOrNull()
         if (!json.isNullOrBlank()) {
             viewModel.restoreBackupFromJson(json)
@@ -197,6 +201,22 @@ class MainActivity : ComponentActivity() {
         } else if (event.action == KeyEvent.ACTION_UP && code == swallowWakeKeyUpCode) {
             swallowWakeKeyUpCode = -1
             return true
+        }
+
+        if (event.action == KeyEvent.ACTION_DOWN &&
+            event.repeatCount == 0 &&
+            viewModel.uiState.value.preferences.dpadSoundEnabled &&
+            !viewModel.uiState.value.isScreensaverActive
+        ) {
+            when (code) {
+                KeyEvent.KEYCODE_DPAD_UP,
+                KeyEvent.KEYCODE_DPAD_DOWN,
+                KeyEvent.KEYCODE_DPAD_LEFT,
+                KeyEvent.KEYCODE_DPAD_RIGHT -> com.monettv.launcher.util.DpadSoundPlayer.play(isSelect = false)
+                KeyEvent.KEYCODE_DPAD_CENTER,
+                KeyEvent.KEYCODE_ENTER,
+                KeyEvent.KEYCODE_NUMPAD_ENTER -> com.monettv.launcher.util.DpadSoundPlayer.play(isSelect = true)
+            }
         }
         return super.dispatchKeyEvent(event)
     }
@@ -290,27 +310,7 @@ class MainActivity : ComponentActivity() {
                     textTone = prefs.textTone
                 ) {
                 Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .onPreviewKeyEvent { keyEvent ->
-                            if (prefs.dpadSoundEnabled &&
-                                keyEvent.type == androidx.compose.ui.input.key.KeyEventType.KeyDown &&
-                                keyEvent.nativeKeyEvent.repeatCount == 0
-                            ) {
-                                val fx = when (keyEvent.nativeKeyEvent.keyCode) {
-                                    android.view.KeyEvent.KEYCODE_DPAD_UP -> android.media.AudioManager.FX_FOCUS_NAVIGATION_UP
-                                    android.view.KeyEvent.KEYCODE_DPAD_DOWN -> android.media.AudioManager.FX_FOCUS_NAVIGATION_DOWN
-                                    android.view.KeyEvent.KEYCODE_DPAD_LEFT -> android.media.AudioManager.FX_FOCUS_NAVIGATION_LEFT
-                                    android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> android.media.AudioManager.FX_FOCUS_NAVIGATION_RIGHT
-                                    else -> -1
-                                }
-                                if (fx != -1) {
-                                    val am = getSystemService(android.content.Context.AUDIO_SERVICE) as? android.media.AudioManager
-                                    runCatching { am?.playSoundEffect(fx, 0.35f) }
-                                }
-                            }
-                            false
-                        }
+                    modifier = Modifier.fillMaxSize()
                 ) {
                     ArzWallpaperBackground(
                         presetId = prefs.wallpaperPresetId,
@@ -453,8 +453,8 @@ class MainActivity : ComponentActivity() {
                         com.monettv.launcher.ui.components.LocalBackupPickerDialog(
                             permissionRefreshKey = mediaPermissionSignal.intValue,
                             onRequestPermission = {
-                                com.monettv.launcher.ui.components.requiredMediaPermission()?.let { perm ->
-                                    requestMediaPermissionLauncher.launch(perm)
+                                if (Build.VERSION.SDK_INT in Build.VERSION_CODES.M..Build.VERSION_CODES.S_V2) {
+                                    requestMediaPermissionLauncher.launch(Manifest.permission.READ_EXTERNAL_STORAGE)
                                 }
                             },
                             onOpenExternalPicker = ::openExternalBackupPicker,
@@ -621,22 +621,23 @@ class MainActivity : ComponentActivity() {
 
     private fun openBackupPicker() {
         showLocalBackupPicker.value = true
-        if (!com.monettv.launcher.ui.components.hasMediaReadPermission(this)) {
-            com.monettv.launcher.ui.components.requiredMediaPermission()?.let { perm ->
-                runCatching { requestMediaPermissionLauncher.launch(perm) }
-            }
+        if (!com.monettv.launcher.ui.components.hasStorageReadPermissionForJson(this) &&
+            Build.VERSION.SDK_INT in Build.VERSION_CODES.M..Build.VERSION_CODES.S_V2
+        ) {
+            runCatching { requestMediaPermissionLauncher.launch(Manifest.permission.READ_EXTERNAL_STORAGE) }
         }
     }
 
     private fun openExternalBackupPicker() {
+        val lang = viewModel.uiState.value.preferences.appLanguage
+        val chooserTitle = com.monettv.launcher.ui.theme.tr("Choose Backup (.json)", "Pilih File Backup (.json)", lang)
         val candidates = listOf(
             Intent(Intent.ACTION_GET_CONTENT).apply {
-                type = "application/json"
+                type = "*/*"
                 addCategory(Intent.CATEGORY_OPENABLE)
             },
             Intent(Intent.ACTION_GET_CONTENT).apply {
                 type = "*/*"
-                addCategory(Intent.CATEGORY_OPENABLE)
             },
             Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                 type = "*/*"
@@ -644,20 +645,17 @@ class MainActivity : ComponentActivity() {
             }
         )
         for (intent in candidates) {
-            if (intent.resolveActivity(packageManager) != null) {
-                val launched = runCatching {
-                    pickExternalBackupLauncher.launch(intent)
-                    true
-                }.getOrDefault(false)
-                if (launched) return
-            }
+            val launched = runCatching {
+                pickExternalBackupLauncher.launch(Intent.createChooser(intent, chooserTitle))
+                true
+            }.getOrDefault(false)
+            if (launched) return
         }
-        val lang = viewModel.uiState.value.preferences.appLanguage
         Toast.makeText(
             this,
             com.monettv.launcher.ui.theme.tr(
-                "No external file manager found. Put backup .json in Download/USB or use QR Transfer.",
-                "Aplikasi File Manager tidak tersedia. Taruh file backup .json di Download/USB atau gunakan Transfer QR.",
+                "No external file manager app found on this TV. Use Browse Folders above or QR Transfer.",
+                "Aplikasi File Manager tidak ditemukan di TV ini. Gunakan tab Jelajah Folder di atas atau Transfer QR.",
                 lang
             ),
             Toast.LENGTH_LONG
@@ -665,10 +663,15 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun openExternalWallpaperPicker() {
+        val lang = viewModel.uiState.value.preferences.appLanguage
+        val chooserTitle = com.monettv.launcher.ui.theme.tr("Choose Wallpaper", "Pilih Wallpaper", lang)
         val candidates = listOf(
             Intent(Intent.ACTION_GET_CONTENT).apply {
                 type = "image/*"
                 addCategory(Intent.CATEGORY_OPENABLE)
+            },
+            Intent(Intent.ACTION_GET_CONTENT).apply {
+                type = "image/*"
             },
             Intent(Intent.ACTION_PICK, android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI),
             Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
@@ -677,15 +680,12 @@ class MainActivity : ComponentActivity() {
             }
         )
         for (intent in candidates) {
-            if (intent.resolveActivity(packageManager) != null) {
-                val launched = runCatching {
-                    pickExternalWallpaperLauncher.launch(intent)
-                    true
-                }.getOrDefault(false)
-                if (launched) return
-            }
+            val launched = runCatching {
+                pickExternalWallpaperLauncher.launch(Intent.createChooser(intent, chooserTitle))
+                true
+            }.getOrDefault(false)
+            if (launched) return
         }
-        val lang = viewModel.uiState.value.preferences.appLanguage
         Toast.makeText(
             this,
             com.monettv.launcher.ui.theme.tr(

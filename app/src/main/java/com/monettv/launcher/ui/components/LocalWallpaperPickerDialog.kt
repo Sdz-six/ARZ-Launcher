@@ -97,28 +97,12 @@ fun hasMediaReadPermission(context: Context): Boolean {
     return ContextCompat.checkSelfPermission(context, perm) == PackageManager.PERMISSION_GRANTED
 }
 
-fun copyWallpaperToInternal(context: Context, uriString: String): String? = runCatching {
-    val uri = Uri.parse(uriString)
-    val dest = File(context.filesDir, "custom_wallpaper_${System.currentTimeMillis()}.jpg")
-    val input = if (uri.scheme == "file" && uri.path != null) {
-        File(uri.path!!).inputStream()
-    } else {
-        context.contentResolver.openInputStream(uri)
-    } ?: return null
-
-    input.use { ins ->
-        FileOutputStream(dest).use { out ->
-            ins.copyTo(out)
-        }
-    }
-    // Clean up older copied wallpapers so internal storage stays small
-    context.filesDir.listFiles()?.forEach { old ->
-        if (old.name.startsWith("custom_wallpaper_") && old.name != dest.name) {
-            runCatching { old.delete() }
-        }
-    }
-    Uri.fromFile(dest).toString()
-}.getOrNull()
+fun copyWallpaperToInternal(context: Context, uriString: String): String? =
+    com.monettv.launcher.util.WallpaperImageHelper.saveDownsampledWallpaper(
+        context = context,
+        sourceUriStr = uriString,
+        prefix = "custom_wallpaper"
+    )
 
 private val IMAGE_EXTENSIONS = setOf("jpg", "jpeg", "png", "webp")
 

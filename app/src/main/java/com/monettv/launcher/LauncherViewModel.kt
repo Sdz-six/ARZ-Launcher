@@ -348,7 +348,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 closeQrTransfer()
             },
             onScreensaverUploaded = { filePath ->
-                updatePrefs { it.copy(screensaverCustomUri = filePath) }
+                updatePrefs { it.copy(screensaverCustomUri = filePath, screensaverPresetId = null) }
                 showToast("Gambar screensaver diterima dari HP!")
                 closeQrTransfer()
             },
@@ -791,8 +791,22 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     // Backup & Restore
     fun exportBackupLocal() {
         viewModelScope.launch {
-            val file = prefsRepository.exportBackupToFile()
-            showToast("Backup disimpan: ${file.name}")
+            val res = prefsRepository.exportBackupToFile()
+            val lang = uiState.value.preferences.appLanguage
+            val msg = if (res.savedToDownloads) {
+                com.monettv.launcher.ui.theme.tr(
+                    "Backup & wallpaper saved to Download/arz_launcher_backup.json",
+                    "Backup & wallpaper tersimpan di Download/arz_launcher_backup.json",
+                    lang
+                )
+            } else {
+                com.monettv.launcher.ui.theme.tr(
+                    "Backup & wallpaper saved internally (${res.internalFile.name})",
+                    "Backup & wallpaper tersimpan internal (${res.internalFile.name})",
+                    lang
+                )
+            }
+            showToast(msg)
         }
     }
 
