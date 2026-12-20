@@ -70,8 +70,11 @@ class MainActivity : ComponentActivity() {
 
     private val requestLocationLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
-    ) {
+    ) { granted ->
         locationRefreshSignal.intValue += 1
+        if (granted && viewModel.uiState.value.preferences.showWeather) {
+            viewModel.refreshWeatherAuto()
+        }
     }
 
     private val requestBluetoothLauncher = registerForActivityResult(

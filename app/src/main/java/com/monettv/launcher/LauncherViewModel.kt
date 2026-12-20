@@ -155,7 +155,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val statusToastFlow = MutableStateFlow<String?>(null)
 
     private var lastExtractedUri: String? = null
-    private var lastWeatherCity: String? = null
+    private var weatherLoadedOnStartup = false
     private var qrServer: QrTransferServer? = null
     private val nowPlayingTracker = NowPlayingTracker(application, viewModelScope)
 
@@ -194,9 +194,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 extractedSeedFlow.value = null
             }
         }
-        if (prefs.showWeather && prefs.weatherCity != lastWeatherCity) {
-            lastWeatherCity = prefs.weatherCity
-            refreshWeather(prefs.weatherCity)
+        if (prefs.showWeather && !weatherLoadedOnStartup) {
+            weatherLoadedOnStartup = true
+            refreshWeatherAuto(fallbackCity = prefs.weatherCity)
         }
         LauncherUiState(
             isLoading = isLoadingFlow.value,
@@ -255,9 +255,33 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun refreshWeather(city: String) {
+    fun refreshWeatherAuto(
+        fallbackCity: String = uiState.value.preferences.weatherCity,
+        showFeedback: Boolean = false
+    ) {
         viewModelScope.launch {
-            weatherFlow.value = WeatherService.fetchWeather(city)
+            val info = WeatherService.fetchWeatherAuto(getApplication(), fallbackCity)
+            if (info != null) {
+                weatherFlow.value = info
+                if (info.city.isNotBlank() && info.city != uiState.value.preferences.weatherCity) {
+                    updatePrefs { it.copy(weatherCity = info.city) }
+                }
+                if (showFeedback) {
+                    val lang = uiState.value.preferences.appLanguage
+                    statusToastFlow.value = com.monettv.launcher.ui.theme.tr(
+                        "Location updated: ${info.city}",
+                        "Lokasi diperbarui: ${info.city}",
+                        lang
+                    )
+                }
+            } else if (showFeedback) {
+                val lang = uiState.value.preferences.appLanguage
+                statusToastFlow.value = com.monettv.launcher.ui.theme.tr(
+                    "Could not detect location. Check internet connection.",
+                    "Gagal mendeteksi lokasi. Periksa koneksi internet.",
+                    lang
+                )
+            }
         }
     }
 
@@ -673,10 +697,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun setShowGreeting(show: Boolean) = updatePrefs { it.copy(showGreeting = show) }
     fun setShowClock(show: Boolean) = updatePrefs { it.copy(showClock = show) }
     fun setShowDate(show: Boolean) = updatePrefs { it.copy(showDate = show) }
-    fun setShowWeather(show: Boolean) = updatePrefs { it.copy(showWeather = show) }
-    fun setWeatherCity(city: String) {
-        updatePrefs { it.copy(weatherCity = city.trim().ifBlank { "Jakarta" }) }
-        refreshWeather(city)
+    fun setShowWeather(show: Boolean) {
+        updatePrefs { it.copy(showWeather = show) }
+        if (show) refreshWeatherAuto()
     }
     fun setShowNowPlaying(show: Boolean) = updatePrefs { it.copy(showNowPlaying = show) }
     fun setShowNetworkStatus(show: Boolean) = updatePrefs { it.copy(showNetworkStatus = show) }
@@ -684,7 +707,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun setClockOpacity(alpha: Float) = updatePrefs { it.copy(clockOpacity = alpha) }
     fun setClockPosition(pos: ClockPosition) = updatePrefs { it.copy(clockPosition = pos) }
     fun setControlPanelSize(size: ControlPanelSize) = updatePrefs { it.copy(controlPanelSize = size) }
-    fun setOnboardingCompleted(done: Boolean) = updatePrefs { it.copy(hasCompletedOnboarding = done) }
+    fun setOnboardingCompleted(done: Boolean) {
+        updatePrefs { it.copy(hasCompletedOnboarding = done) }
+        if (done && uiState.value.preferences.showWeather) {
+            refreshWeatherAuto()
+        }
+    }
     fun openHomeLauncherSettings() {
         val ctx = getApplication<Application>()
         val pm = ctx.packageManager

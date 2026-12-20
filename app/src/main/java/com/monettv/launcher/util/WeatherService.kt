@@ -1,5 +1,13 @@
 package com.monettv.launcher.util
 
+import android.Manifest
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.pm.PackageManager
+import android.location.Geocoder
+import android.location.Location
+import android.location.LocationManager
+import androidx.core.content.ContextCompat
 import com.monettv.launcher.data.AppLanguage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -7,6 +15,7 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import java.util.Locale
 
 data class WeatherInfo(
     val temperatureC: Int,
@@ -24,6 +33,31 @@ data class WeatherInfo(
 
 object WeatherService {
 
+    private data class DetectedCoords(
+        val lat: Double,
+        val lon: Double,
+        val city: String
+    )
+
+    suspend fun fetchWeatherAuto(context: Context, fallbackCity: String = "Jakarta"): WeatherInfo? =
+        withContext(Dispatchers.IO) {
+            val deviceCoords = getDeviceLocation(context)
+            if (deviceCoords != null) {
+                val city = resolveCityFromCoords(context, deviceCoords.first, deviceCoords.second)
+                    ?.takeIf { it.isNotBlank() }
+                    ?: detectLocationFromIp()?.city?.takeIf { it.isNotBlank() }
+                    ?: fallbackCity
+                fetchByCoords(deviceCoords.first, deviceCoords.second, city)?.let { return@withContext it }
+            }
+
+            val ipLoc = detectLocationFromIp()
+            if (ipLoc != null) {
+                fetchByCoords(ipLoc.lat, ipLoc.lon, ipLoc.city)?.let { return@withContext it }
+            }
+
+            fetchWeather(fallbackCity)
+        }
+
     suspend fun fetchWeather(cityName: String): WeatherInfo? = withContext(Dispatchers.IO) {
         val cleanCity = cityName.trim().ifBlank { "Jakarta" }
         runCatching {
@@ -37,24 +71,116 @@ object WeatherService {
             val lat = first.getDouble("latitude")
             val lon = first.getDouble("longitude")
             val resolvedName = first.optString("name", cleanCity)
-
-            val weatherJson = httpGet(
-                "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m,weather_code,is_day&timezone=auto"
-            ) ?: return@runCatching null
-
-            val current = JSONObject(weatherJson).getJSONObject("current")
-            val temp = current.getDouble("temperature_2m").toInt()
-            val code = current.getInt("weather_code")
-            val isDay = current.optInt("is_day", 1) == 1
-
-            WeatherInfo(
-                temperatureC = temp,
-                conditionLabel = localizedCondition(code, AppLanguage.EN),
-                city = resolvedName,
-                weatherCode = code,
-                isDay = isDay
-            )
+            fetchByCoords(lat, lon, resolvedName)
         }.getOrNull()
+    }
+
+    private fun fetchByCoords(lat: Double, lon: Double, cityLabel: String): WeatherInfo? = runCatching {
+        val weatherJson = httpGet(
+            "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m,weather_code,is_day&timezone=auto"
+        ) ?: return@runCatching null
+
+        val current = JSONObject(weatherJson).getJSONObject("current")
+        val temp = current.getDouble("temperature_2m").toInt()
+        val code = current.getInt("weather_code")
+        val isDay = current.optInt("is_day", 1) == 1
+
+        WeatherInfo(
+            temperatureC = temp,
+            conditionLabel = localizedCondition(code, AppLanguage.EN),
+            city = cityLabel.trim().ifBlank { "Jakarta" },
+            weatherCode = code,
+            isDay = isDay
+        )
+    }.getOrNull()
+
+    @SuppressLint("MissingPermission")
+    private fun getDeviceLocation(context: Context): Pair<Double, Double>? {
+        val hasFine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED
+        val hasCoarse = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED
+        if (!hasFine && !hasCoarse) return null
+
+        return runCatching {
+            val lm = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
+                ?: return@runCatching null
+            val providers = listOf(
+                LocationManager.GPS_PROVIDER,
+                LocationManager.NETWORK_PROVIDER,
+                LocationManager.PASSIVE_PROVIDER
+            )
+            var best: Location? = null
+            for (provider in providers) {
+                val loc = runCatching { lm.getLastKnownLocation(provider) }.getOrNull() ?: continue
+                if (best == null || loc.time > best.time) {
+                    best = loc
+                }
+            }
+            best?.let { it.latitude to it.longitude }
+        }.getOrNull()
+    }
+
+    @Suppress("DEPRECATION")
+    private fun resolveCityFromCoords(context: Context, lat: Double, lon: Double): String? {
+        runCatching {
+            if (Geocoder.isPresent()) {
+                val addresses = Geocoder(context, Locale.getDefault()).getFromLocation(lat, lon, 1)
+                val first = addresses?.firstOrNull()
+                val name = first?.locality?.takeIf { it.isNotBlank() }
+                    ?: first?.subAdminArea?.takeIf { it.isNotBlank() }
+                    ?: first?.adminArea?.takeIf { it.isNotBlank() }
+                if (!name.isNullOrBlank()) return name
+            }
+        }
+        return runCatching {
+            val json = httpGet(
+                "https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=$lat&longitude=$lon&localityLanguage=id"
+            ) ?: return@runCatching null
+            val obj = JSONObject(json)
+            obj.optString("city").takeIf { it.isNotBlank() }
+                ?: obj.optString("locality").takeIf { it.isNotBlank() }
+                ?: obj.optString("principalSubdivision").takeIf { it.isNotBlank() }
+        }.getOrNull()
+    }
+
+    private fun detectLocationFromIp(): DetectedCoords? {
+        runCatching {
+            val body = httpGet("https://ipwho.is/") ?: return@runCatching
+            val obj = JSONObject(body)
+            if (obj.optBoolean("success", false)) {
+                val lat = obj.optDouble("latitude", Double.NaN)
+                val lon = obj.optDouble("longitude", Double.NaN)
+                val city = obj.optString("city").takeIf { it.isNotBlank() }
+                    ?: obj.optString("region").takeIf { it.isNotBlank() }
+                if (!lat.isNaN() && !lon.isNaN() && !city.isNullOrBlank()) {
+                    return DetectedCoords(lat, lon, city)
+                }
+            }
+        }
+        runCatching {
+            val body = httpGet("https://get.geojs.io/v1/ip/geo.json") ?: return@runCatching
+            val obj = JSONObject(body)
+            val lat = obj.optString("latitude").toDoubleOrNull()
+            val lon = obj.optString("longitude").toDoubleOrNull()
+            val city = obj.optString("city").takeIf { it.isNotBlank() }
+                ?: obj.optString("region").takeIf { it.isNotBlank() }
+            if (lat != null && lon != null && !city.isNullOrBlank()) {
+                return DetectedCoords(lat, lon, city)
+            }
+        }
+        runCatching {
+            val body = httpGet("https://ipapi.co/json/") ?: return@runCatching
+            val obj = JSONObject(body)
+            val lat = obj.optDouble("latitude", Double.NaN)
+            val lon = obj.optDouble("longitude", Double.NaN)
+            val city = obj.optString("city").takeIf { it.isNotBlank() }
+                ?: obj.optString("region").takeIf { it.isNotBlank() }
+            if (!lat.isNaN() && !lon.isNaN() && !city.isNullOrBlank()) {
+                return DetectedCoords(lat, lon, city)
+            }
+        }
+        return null
     }
 
     private fun httpGet(urlStr: String): String? {

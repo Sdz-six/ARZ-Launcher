@@ -39,6 +39,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Person
@@ -379,7 +380,6 @@ private fun WallpaperTabContent(
 @Composable
 private fun HomeTabContent(state: LauncherUiState, vm: LauncherViewModel) {
     val prefs = state.preferences
-    var cityInput by remember(prefs.weatherCity) { mutableStateOf(prefs.weatherCity) }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         CompactSettingRow(s("Home Widgets", "Widget Beranda")) {
@@ -403,20 +403,19 @@ private fun HomeTabContent(state: LauncherUiState, vm: LauncherViewModel) {
             }
         }
 
-        CompactSettingRow(s("Weather City", "Kota Cuaca")) {
-            OutlinedTextField(
-                value = cityInput,
-                onValueChange = { cityInput = it },
-                singleLine = true,
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = Color.White.copy(alpha = 0.28f),
-                    focusedTextColor = Color.White,
-                    unfocusedTextColor = Color.White
-                ),
-                modifier = Modifier.width(190.dp)
+        CompactSettingRow(s("Weather Location", "Lokasi Cuaca")) {
+            val detectedCity = state.weather?.city?.takeIf { it.isNotBlank() } ?: prefs.weatherCity
+            GlassPill(
+                label = s("Auto: $detectedCity", "Otomatis: $detectedCity"),
+                icon = Icons.Rounded.LocationOn,
+                selected = true,
+                onClick = { vm.refreshWeatherAuto(showFeedback = true) }
             )
-            GlassPill(s("Save", "Simpan"), Icons.Rounded.Check, onClick = { vm.setWeatherCity(cityInput) })
+            GlassPill(
+                label = s("Refresh Location", "Perbarui Lokasi"),
+                icon = Icons.Rounded.Refresh,
+                onClick = { vm.refreshWeatherAuto(showFeedback = true) }
+            )
         }
 
         // Home Rows ordering

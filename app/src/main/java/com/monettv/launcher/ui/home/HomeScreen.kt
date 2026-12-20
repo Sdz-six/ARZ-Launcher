@@ -634,6 +634,12 @@ fun HomeClockAndWeatherBlock(
             )
         }
 
+        val weatherDisplay = when {
+            weather == null -> weatherCity
+            weather.city.isNotBlank() -> "${weather.formatted(appLang)} · ${weather.city}"
+            else -> weather.formatted(appLang)
+        }
+
         if (weatherBelowDate) {
             if (showDate) {
                 Spacer(modifier = Modifier.height(3.dp))
@@ -660,7 +666,7 @@ fun HomeClockAndWeatherBlock(
                         modifier = Modifier.size(17.dp)
                     )
                     Text(
-                        text = weather?.formatted(appLang) ?: weatherCity,
+                        text = weatherDisplay,
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Normal),
                         color = Color.White.copy(alpha = 0.85f)
                     )
@@ -694,7 +700,7 @@ fun HomeClockAndWeatherBlock(
                         modifier = Modifier.size(17.dp)
                     )
                     Text(
-                        text = weather?.formatted(appLang) ?: weatherCity,
+                        text = weatherDisplay,
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Normal),
                         color = Color.White.copy(alpha = 0.85f)
                     )
