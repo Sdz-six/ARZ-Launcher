@@ -271,7 +271,6 @@ data class LauncherPreferences(
     val dockGlassOpacity: Float = 0.42f,
     val showDockTooltips: Boolean = true,
     val sortOrder: SortOrder = SortOrder.NAME_ASC,
-    val dpadSoundEnabled: Boolean = true,
     // Screensaver & Autostart
     val screensaverTimeoutMinutes: Int = 5,
     val screensaverPresetId: String? = null,

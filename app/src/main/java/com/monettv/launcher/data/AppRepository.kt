@@ -37,38 +37,42 @@ class AppRepository(private val context: Context) {
         val result = mutableListOf<AppItem>()
 
         for (resolveInfo in allResolveInfos) {
-            val pkg = resolveInfo.activityInfo?.packageName ?: continue
-            if (pkg == context.packageName || !seen.add(pkg)) continue
+            runCatching {
+                val pkg = resolveInfo.activityInfo?.packageName ?: return@runCatching
+                if (pkg == context.packageName || !seen.add(pkg)) return@runCatching
 
-            val appInfo = runCatching { pm.getApplicationInfo(pkg, 0) }.getOrNull()
-            val pkgInfo = runCatching { pm.getPackageInfo(pkg, 0) }.getOrNull()
-            val label = resolveInfo.loadLabel(pm)?.toString()?.trim()
-                ?.takeIf { it.isNotEmpty() } ?: pkg
+                val appInfo = runCatching { pm.getApplicationInfo(pkg, 0) }.getOrNull()
+                val pkgInfo = runCatching { pm.getPackageInfo(pkg, 0) }.getOrNull()
+                val label = runCatching {
+                    resolveInfo.loadLabel(pm)?.toString()?.trim()
+                        ?.takeIf { it.isNotEmpty() }
+                }.getOrNull() ?: pkg
 
-            val banner = runCatching {
-                resolveInfo.activityInfo.loadBanner(pm)
-                    ?: appInfo?.loadBanner(pm)
-            }.getOrNull()
+                val banner = runCatching {
+                    resolveInfo.activityInfo.loadBanner(pm)
+                        ?: appInfo?.loadBanner(pm)
+                }.getOrNull()
 
-            val icon = runCatching {
-                resolveInfo.loadIcon(pm) ?: appInfo?.loadIcon(pm)
-            }.getOrNull()
+                val icon = runCatching {
+                    resolveInfo.loadIcon(pm) ?: appInfo?.loadIcon(pm)
+                }.getOrNull()
 
-            val isTv = tvPackages.contains(pkg)
-            val installTime = pkgInfo?.firstInstallTime ?: 0L
-            val defaultCat = detectDefaultCategory(pkg, label, appInfo)
+                val isTv = tvPackages.contains(pkg)
+                val installTime = pkgInfo?.firstInstallTime ?: 0L
+                val defaultCat = detectDefaultCategory(pkg, label, appInfo)
 
-            result.add(
-                AppItem(
-                    packageName = pkg,
-                    label = label,
-                    isTvApp = isTv,
-                    banner = banner,
-                    icon = icon,
-                    installTime = installTime,
-                    defaultCategoryId = defaultCat
+                result.add(
+                    AppItem(
+                        packageName = pkg,
+                        label = label,
+                        isTvApp = isTv,
+                        banner = banner,
+                        icon = icon,
+                        installTime = installTime,
+                        defaultCategoryId = defaultCat
+                    )
                 )
-            )
+            }
         }
 
         result.sortedBy { it.label.lowercase() }
@@ -116,15 +120,14 @@ class AppRepository(private val context: Context) {
         val lowerPkg = pkg.lowercase()
         val lowerLabel = label.lowercase()
 
-        if (appInfo?.category == ApplicationInfo.CATEGORY_GAME ||
+        if (Api26CategoryHelper.isGame(appInfo) ||
             listOf("game", "retroarch", "ppsspp", "dolphin", "aethersx2", "steam", "moonlight", "geforce", "xbox", "playstation")
                 .any { lowerPkg.contains(it) || lowerLabel.contains(it) }
         ) {
             return DefaultCategories.GAMES
         }
 
-        if (appInfo?.category == ApplicationInfo.CATEGORY_VIDEO ||
-            appInfo?.category == ApplicationInfo.CATEGORY_AUDIO ||
+        if (Api26CategoryHelper.isMedia(appInfo) ||
             listOf(
                 "youtube", "smarttube", "netflix", "disney", "amazon.avod", "prime",
                 "kodi", "stremio", "plex", "jellyfin", "emby", "vidio", "wetv",
@@ -136,5 +139,23 @@ class AppRepository(private val context: Context) {
         }
 
         return DefaultCategories.TOOLS
+    }
+}
+
+private object Api26CategoryHelper {
+    fun isGame(appInfo: ApplicationInfo?): Boolean {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O || appInfo == null) return false
+        return Api26Impl.category(appInfo) == ApplicationInfo.CATEGORY_GAME
+    }
+
+    fun isMedia(appInfo: ApplicationInfo?): Boolean {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O || appInfo == null) return false
+        val cat = Api26Impl.category(appInfo)
+        return cat == ApplicationInfo.CATEGORY_VIDEO || cat == ApplicationInfo.CATEGORY_AUDIO
+    }
+
+    @androidx.annotation.RequiresApi(android.os.Build.VERSION_CODES.O)
+    private object Api26Impl {
+        fun category(appInfo: ApplicationInfo): Int = appInfo.category
     }
 }

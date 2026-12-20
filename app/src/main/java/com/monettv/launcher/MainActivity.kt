@@ -203,21 +203,6 @@ class MainActivity : ComponentActivity() {
             return true
         }
 
-        if (event.action == KeyEvent.ACTION_DOWN &&
-            event.repeatCount == 0 &&
-            viewModel.uiState.value.preferences.dpadSoundEnabled &&
-            !viewModel.uiState.value.isScreensaverActive
-        ) {
-            when (code) {
-                KeyEvent.KEYCODE_DPAD_UP,
-                KeyEvent.KEYCODE_DPAD_DOWN,
-                KeyEvent.KEYCODE_DPAD_LEFT,
-                KeyEvent.KEYCODE_DPAD_RIGHT -> com.monettv.launcher.util.DpadSoundPlayer.play(isSelect = false)
-                KeyEvent.KEYCODE_DPAD_CENTER,
-                KeyEvent.KEYCODE_ENTER,
-                KeyEvent.KEYCODE_NUMPAD_ENTER -> com.monettv.launcher.util.DpadSoundPlayer.play(isSelect = true)
-            }
-        }
         return super.dispatchKeyEvent(event)
     }
 
@@ -698,18 +683,20 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun registerPackageReceiver() {
-        val filter = IntentFilter().apply {
-            addAction(Intent.ACTION_PACKAGE_ADDED)
-            addAction(Intent.ACTION_PACKAGE_REMOVED)
-            addAction(Intent.ACTION_PACKAGE_REPLACED)
-            addDataScheme("package")
+        runCatching {
+            val filter = IntentFilter().apply {
+                addAction(Intent.ACTION_PACKAGE_ADDED)
+                addAction(Intent.ACTION_PACKAGE_REMOVED)
+                addAction(Intent.ACTION_PACKAGE_REPLACED)
+                addDataScheme("package")
+            }
+            androidx.core.content.ContextCompat.registerReceiver(
+                this,
+                packageReceiver,
+                filter,
+                androidx.core.content.ContextCompat.RECEIVER_EXPORTED
+            )
         }
-        androidx.core.content.ContextCompat.registerReceiver(
-            this,
-            packageReceiver,
-            filter,
-            androidx.core.content.ContextCompat.RECEIVER_EXPORTED
-        )
     }
 
     @Suppress("DEPRECATION")

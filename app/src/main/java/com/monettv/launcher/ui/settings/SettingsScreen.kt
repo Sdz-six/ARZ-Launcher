@@ -296,14 +296,6 @@ private fun ThemeTabContent(state: LauncherUiState, vm: LauncherViewModel) {
             }
             GlassPill("Tooltip: ${onOff(prefs.showDockTooltips)}", selected = prefs.showDockTooltips, onClick = { vm.setShowDockTooltips(!prefs.showDockTooltips) })
         }
-
-        CompactSettingRow(s("D-Pad Navigation Sound", "Suara Navigasi D-Pad")) {
-            GlassPill(
-                label = if (prefs.dpadSoundEnabled) s("On", "Aktif") else s("Off", "Mati"),
-                selected = prefs.dpadSoundEnabled,
-                onClick = { vm.setDpadSoundEnabled(!prefs.dpadSoundEnabled) }
-            )
-        }
     }
 }
 

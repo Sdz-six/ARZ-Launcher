@@ -772,7 +772,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         it.copy(screensaverPosition = pos)
     }
     fun setAutostartOnBoot(enabled: Boolean) = updatePrefs { it.copy(autostartOnBoot = enabled) }
-    fun setDpadSoundEnabled(enabled: Boolean) = updatePrefs { it.copy(dpadSoundEnabled = enabled) }
 
     fun cycleSortOrder() {
         val all = SortOrder.entries

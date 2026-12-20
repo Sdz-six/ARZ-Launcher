@@ -377,11 +377,11 @@ class NowPlayingTracker(
         audioManager?.dispatchMediaKeyEvent(up)
     }
 
-    fun hasNotificationAccess(): Boolean {
+    fun hasNotificationAccess(): Boolean = runCatching {
         val flat = Settings.Secure.getString(context.contentResolver, "enabled_notification_listeners")
-            ?: return false
-        return flat.contains(context.packageName)
-    }
+            ?: return@runCatching false
+        flat.contains(context.packageName)
+    }.getOrDefault(false)
 
     fun openNotificationAccessSettings() {
         val intent = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).apply {

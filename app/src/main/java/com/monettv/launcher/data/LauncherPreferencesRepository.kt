@@ -271,7 +271,6 @@ class LauncherPreferencesRepository(private val context: Context) {
             obj.put("dockGlassOpacity", p.dockGlassOpacity.toDouble())
             obj.put("showDockTooltips", p.showDockTooltips)
             obj.put("sortOrder", p.sortOrder.name)
-            obj.put("dpadSoundEnabled", p.dpadSoundEnabled)
 
             obj.put("screensaverTimeoutMinutes", p.screensaverTimeoutMinutes)
             obj.put("screensaverPresetId", p.screensaverPresetId ?: JSONObject.NULL)
@@ -384,7 +383,6 @@ class LauncherPreferencesRepository(private val context: Context) {
                 dockGlassOpacity = obj.optDouble("dockGlassOpacity", defaults.dockGlassOpacity.toDouble()).toFloat(),
                 showDockTooltips = obj.optBoolean("showDockTooltips", defaults.showDockTooltips),
                 sortOrder = enumOrDefault(obj.optString("sortOrder"), defaults.sortOrder),
-                dpadSoundEnabled = obj.optBoolean("dpadSoundEnabled", defaults.dpadSoundEnabled),
                 screensaverTimeoutMinutes = obj.optInt("screensaverTimeoutMinutes", defaults.screensaverTimeoutMinutes),
                 screensaverPresetId = obj.optString("screensaverPresetId", "").takeIf { it.isNotBlank() && it != "null" },
                 screensaverCustomUri = obj.optString("screensaverCustomUri", "").takeIf { it.isNotBlank() && it != "null" },
