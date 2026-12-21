@@ -395,18 +395,35 @@ private fun StatusDot(icon: ImageVector, bg: Color, tint: Color) {
 }
 
 internal object IconBitmapCache {
-    private val cache = object : android.util.LruCache<Int, androidx.compose.ui.graphics.ImageBitmap>(250) {}
+    // 8 MB cap measured in KB so icons/banners never bloat RAM on 1-2 GB STBs
+    private val cache = object : android.util.LruCache<Int, androidx.compose.ui.graphics.ImageBitmap>(8 * 1024) {
+        override fun sizeOf(key: Int, value: androidx.compose.ui.graphics.ImageBitmap): Int =
+            ((value.width * value.height * 4) / 1024).coerceAtLeast(1)
+    }
 
     fun getCached(drawable: Drawable): androidx.compose.ui.graphics.ImageBitmap? =
         cache.get(System.identityHashCode(drawable))
+
+    fun trimCache(clearAll: Boolean = false) {
+        if (clearAll) {
+            cache.evictAll()
+        } else {
+            cache.trimToSize(2 * 1024)
+        }
+    }
 
     suspend fun getOrLoadAsync(drawable: Drawable): androidx.compose.ui.graphics.ImageBitmap? {
         val key = System.identityHashCode(drawable)
         cache.get(key)?.let { return it }
         val bmp = withContext(Dispatchers.Default) {
             runCatching {
-                val w = drawable.intrinsicWidth.takeIf { d -> d > 0 }?.coerceAtMost(160) ?: 128
-                val h = drawable.intrinsicHeight.takeIf { d -> d > 0 }?.coerceAtMost(160) ?: 128
+                val rawW = drawable.intrinsicWidth.takeIf { d -> d > 0 } ?: 96
+                val rawH = drawable.intrinsicHeight.takeIf { d -> d > 0 } ?: 96
+                val maxW = if (rawW > rawH * 1.4f) 240 else 96
+                val maxH = if (rawW > rawH * 1.4f) 135 else 96
+                val scale = minOf(1f, maxW.toFloat() / rawW, maxH.toFloat() / rawH)
+                val w = (rawW * scale).toInt().coerceAtLeast(1)
+                val h = (rawH * scale).toInt().coerceAtLeast(1)
                 drawable.toBitmap(w, h).asImageBitmap()
             }.getOrNull()
         } ?: return null

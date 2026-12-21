@@ -109,30 +109,6 @@ class MainActivity : ComponentActivity() {
         showLocalWallpaperPicker.value = false
     }
 
-    private val pickExternalBackupLauncher = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        val uri = result.data?.data ?: return@registerForActivityResult
-        val json = runCatching {
-            if (uri.scheme == "file" && !uri.path.isNullOrBlank()) {
-                java.io.File(uri.path!!).readText()
-            } else {
-                contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-            }
-        }.getOrNull()
-        if (!json.isNullOrBlank()) {
-            viewModel.restoreBackupFromJson(json)
-            showLocalBackupPicker.value = false
-        } else {
-            val lang = viewModel.uiState.value.preferences.appLanguage
-            Toast.makeText(
-                this,
-                com.monettv.launcher.ui.theme.tr("Could not read backup file.", "Gagal membaca file backup.", lang),
-                Toast.LENGTH_LONG
-            ).show()
-        }
-    }
-
     private val packageReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             viewModel.refreshApps()
@@ -445,7 +421,6 @@ class MainActivity : ComponentActivity() {
                                     requestMediaPermissionLauncher.launch(Manifest.permission.READ_EXTERNAL_STORAGE)
                                 }
                             },
-                            onOpenExternalPicker = ::openExternalBackupPicker,
                             onOpenQrTransfer = { viewModel.openQrTransfer() },
                             onRestoreJson = { json -> viewModel.restoreBackupFromJson(json) },
                             onDismiss = { showLocalBackupPicker.value = false }
@@ -597,6 +572,22 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
     }
 
+    @Suppress("DEPRECATION")
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
+            val clearAll = level >= android.content.ComponentCallbacks2.TRIM_MEMORY_MODERATE
+            runCatching { com.monettv.launcher.ui.components.IconBitmapCache.trimCache(clearAll) }
+            runCatching { coil.Coil.imageLoader(this).memoryCache?.clear() }
+        }
+    }
+
+    override fun onLowMemory() {
+        super.onLowMemory()
+        runCatching { com.monettv.launcher.ui.components.IconBitmapCache.trimCache(clearAll = true) }
+        runCatching { coil.Coil.imageLoader(this).memoryCache?.clear() }
+    }
+
     private fun openWallpaperPicker(forScreensaver: Boolean = false) {
         wallpaperPickForScreensaver.value = forScreensaver
         showLocalWallpaperPicker.value = true
@@ -614,40 +605,6 @@ class MainActivity : ComponentActivity() {
         ) {
             runCatching { requestMediaPermissionLauncher.launch(Manifest.permission.READ_EXTERNAL_STORAGE) }
         }
-    }
-
-    private fun openExternalBackupPicker() {
-        val lang = viewModel.uiState.value.preferences.appLanguage
-        val chooserTitle = com.monettv.launcher.ui.theme.tr("Choose Backup (.json)", "Pilih File Backup (.json)", lang)
-        val candidates = listOf(
-            Intent(Intent.ACTION_GET_CONTENT).apply {
-                type = "*/*"
-                addCategory(Intent.CATEGORY_OPENABLE)
-            },
-            Intent(Intent.ACTION_GET_CONTENT).apply {
-                type = "*/*"
-            },
-            Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-                type = "*/*"
-                addCategory(Intent.CATEGORY_OPENABLE)
-            }
-        )
-        for (intent in candidates) {
-            val launched = runCatching {
-                pickExternalBackupLauncher.launch(Intent.createChooser(intent, chooserTitle))
-                true
-            }.getOrDefault(false)
-            if (launched) return
-        }
-        Toast.makeText(
-            this,
-            com.monettv.launcher.ui.theme.tr(
-                "No external file manager app found on this TV. Use Browse Folders above or QR Transfer.",
-                "Aplikasi File Manager tidak ditemukan di TV ini. Gunakan tab Jelajah Folder di atas atau Transfer QR.",
-                lang
-            ),
-            Toast.LENGTH_LONG
-        ).show()
     }
 
     private fun openExternalWallpaperPicker() {

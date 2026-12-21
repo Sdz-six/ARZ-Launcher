@@ -98,11 +98,27 @@ class AppRepository(private val context: Context) {
     }
 
     fun uninstallApp(packageName: String) {
-        val intent = Intent(Intent.ACTION_DELETE).apply {
-            data = Uri.parse("package:$packageName")
+        val pkgUri = Uri.fromParts("package", packageName, null)
+        val deleteIntent = Intent(Intent.ACTION_DELETE, pkgUri).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        runCatching { context.startActivity(intent) }
+        val launchedDelete = runCatching {
+            context.startActivity(deleteIntent)
+            true
+        }.getOrDefault(false)
+        if (launchedDelete) return
+
+        @Suppress("DEPRECATION")
+        val uninstallIntent = Intent(Intent.ACTION_UNINSTALL_PACKAGE, pkgUri).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        val launchedUninstall = runCatching {
+            context.startActivity(uninstallIntent)
+            true
+        }.getOrDefault(false)
+        if (!launchedUninstall) {
+            openAppInfo(packageName)
+        }
     }
 
     fun openSystemSettings() {

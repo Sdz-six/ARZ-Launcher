@@ -128,6 +128,8 @@ class NowPlayingTracker(
 
     private var activeController: MediaController? = null
     private var tickJob: Job? = null
+    private var refreshJob: Job? = null
+    private val mainHandler by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
 
     private val controllerCallback = object : MediaController.Callback() {
         override fun onPlaybackStateChanged(state: PlaybackState?) {
@@ -151,9 +153,10 @@ class NowPlayingTracker(
         tickJob?.cancel()
         tickJob = scope.launch(Dispatchers.Main) {
             while (isActive) {
-                delay(1_000L)
+                val before = _state.value
+                delay(if (before.isPlaying) 1_000L else 5_000L)
                 val current = _state.value
-                val musicNow = audioManager?.isMusicActive == true
+                val musicNow = isSystemMusicActive()
                 val grantedNow = hasNotificationAccess()
 
                 if (!current.hasPermission && grantedNow) {
@@ -180,7 +183,22 @@ class NowPlayingTracker(
         }
     }
 
+    private fun scaleAlbumArt(src: Bitmap?): Bitmap? {
+        if (src == null || src.isRecycled) return null
+        val maxSide = 160
+        if (src.width <= maxSide && src.height <= maxSide) return src
+        val scale = minOf(maxSide.toFloat() / src.width, maxSide.toFloat() / src.height)
+        val w = (src.width * scale).toInt().coerceAtLeast(1)
+        val h = (src.height * scale).toInt().coerceAtLeast(1)
+        return runCatching { Bitmap.createScaledBitmap(src, w, h, true) }.getOrDefault(src)
+    }
+
+    private fun isSystemMusicActive(): Boolean =
+        runCatching { audioManager?.isMusicActive == true }.getOrDefault(false)
+
     fun stop() {
+        refreshJob?.cancel()
+        refreshJob = null
         tickJob?.cancel()
         tickJob = null
         runCatching { mediaSessionManager?.removeOnActiveSessionsChangedListener(sessionsListener) }
@@ -189,19 +207,22 @@ class NowPlayingTracker(
     }
 
     fun refresh() {
-        val granted = hasNotificationAccess()
-        val musicNow = audioManager?.isMusicActive == true
-        if (!granted) {
-            _state.value = NowPlayingState(
-                hasPermission = false,
-                isSystemMusicPlaying = musicNow
-            )
-            return
+        refreshJob?.cancel()
+        refreshJob = scope.launch(Dispatchers.IO) {
+            val granted = hasNotificationAccess()
+            val musicNow = isSystemMusicActive()
+            if (!granted) {
+                _state.value = NowPlayingState(
+                    hasPermission = false,
+                    isSystemMusicPlaying = musicNow
+                )
+                return@launch
+            }
+            val controllers = runCatching {
+                mediaSessionManager?.getActiveSessions(componentName)
+            }.getOrNull() ?: emptyList()
+            bindBestController(controllers)
         }
-        val controllers = runCatching {
-            mediaSessionManager?.getActiveSessions(componentName)
-        }.getOrNull() ?: emptyList()
-        bindBestController(controllers)
     }
 
     private fun bindBestController(controllers: List<MediaController>) {
@@ -217,7 +238,7 @@ class NowPlayingTracker(
 
         activeController = chosen
         if (chosen != null) {
-            runCatching { chosen.registerCallback(controllerCallback) }
+            runCatching { chosen.registerCallback(controllerCallback, mainHandler) }
         }
         updateFromController()
     }
@@ -244,7 +265,7 @@ class NowPlayingTracker(
 
     private fun updateFromController() {
         val granted = hasNotificationAccess()
-        val musicNow = audioManager?.isMusicActive == true
+        val musicNow = isSystemMusicActive()
         val ctrl = activeController
         if (!granted || ctrl == null) {
             _state.value = NowPlayingState(
@@ -253,16 +274,17 @@ class NowPlayingTracker(
             )
             return
         }
-        val meta = ctrl.metadata
-        val pb = ctrl.playbackState
+        val meta = runCatching { ctrl.metadata }.getOrNull()
+        val pb = runCatching { ctrl.playbackState }.getOrNull()
         val title = meta?.getString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE)
             ?: meta?.getString(MediaMetadata.METADATA_KEY_TITLE)
             ?: ""
         val artist = meta?.getString(MediaMetadata.METADATA_KEY_ARTIST)
             ?: meta?.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST)
             ?: ""
-        val art = meta?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
+        val rawArt = meta?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
             ?: meta?.getBitmap(MediaMetadata.METADATA_KEY_ART)
+        val art = scaleAlbumArt(rawArt)
         val duration = meta?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
         val pos = pb?.position?.coerceAtLeast(0L) ?: 0L
         val pbState = pb?.state ?: PlaybackState.STATE_NONE

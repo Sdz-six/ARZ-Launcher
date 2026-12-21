@@ -260,7 +260,6 @@ private fun listFolderChildren(dir: File): List<BrowserNode> {
 fun LocalBackupPickerDialog(
     permissionRefreshKey: Int,
     onRequestPermission: () -> Unit,
-    onOpenExternalPicker: () -> Unit,
     onOpenQrTransfer: () -> Unit,
     onRestoreJson: (String) -> Unit,
     onDismiss: () -> Unit
@@ -369,11 +368,6 @@ fun LocalBackupPickerDialog(
                                         browseMode = true
                                         currentDir = null
                                     }
-                                )
-                                TvActionPill(
-                                    label = "File Manager",
-                                    icon = Icons.Rounded.FolderOpen,
-                                    onClick = onOpenExternalPicker
                                 )
                                 TvActionPill(
                                     label = s("Close", "Tutup"),
@@ -522,8 +516,8 @@ fun LocalBackupPickerDialog(
                                         )
                                         Text(
                                             text = s(
-                                                "Use Browse Folders (built-in), open an external File Manager, or restore from your phone via QR.",
-                                                "Gunakan Jelajah Folder (bawaan), buka File Manager luar, atau pulihkan dari HP via QR."
+                                                "Use Browse Folders (built-in) or restore from your phone via QR.",
+                                                "Gunakan Jelajah Folder (bawaan) atau pulihkan dari HP via QR."
                                             ),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = Color.White.copy(alpha = 0.68f),

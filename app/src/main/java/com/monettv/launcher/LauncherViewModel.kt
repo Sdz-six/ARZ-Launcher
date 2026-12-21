@@ -21,7 +21,6 @@ import com.monettv.launcher.data.TvInputItem
 import com.monettv.launcher.data.UserProfile
 import com.monettv.launcher.data.WallpaperPresets
 import com.monettv.launcher.theme.MonetPaletteExtractor
-import com.monettv.launcher.ui.components.IconBitmapCache
 import com.monettv.launcher.util.NowPlayingState
 import com.monettv.launcher.util.NowPlayingTracker
 import com.monettv.launcher.util.QrTransferServer
@@ -225,6 +224,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         state.copy(nowPlaying = np)
     }.combine(showRecentAppsFlow) { state, recent ->
         state.copy(showRecentApps = recent)
+    }.combine(isLoadingFlow) { state, loading ->
+        state.copy(isLoading = loading)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
@@ -239,18 +240,15 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun refreshApps() {
         viewModelScope.launch {
-            isLoadingFlow.value = true
-            val loaded = appRepository.loadInstalledApps()
-            allAppsFlow.value = loaded
-            tvInputsFlow.value = TvInputsHelper.loadTvInputs(getApplication())
-            isLoadingFlow.value = false
-
-            // Pre-warm icon bitmap cache in background so App Drawer scrolls at 60fps
-            launch(kotlinx.coroutines.Dispatchers.Default) {
-                loaded.forEach { app ->
-                    app.icon?.let { IconBitmapCache.getOrLoadAsync(it) }
-                    app.banner?.let { IconBitmapCache.getOrLoadAsync(it) }
-                }
+            if (allAppsFlow.value.isEmpty()) {
+                isLoadingFlow.value = true
+            }
+            try {
+                val loaded = appRepository.loadInstalledApps()
+                allAppsFlow.value = loaded
+                tvInputsFlow.value = TvInputsHelper.loadTvInputs(getApplication())
+            } finally {
+                isLoadingFlow.value = false
             }
         }
     }
