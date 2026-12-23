@@ -101,4 +101,4 @@ The output APK will be generated at `app/build/outputs/apk/release/ARZ Launcher.
 ## <img src="https://img.icons8.com/dusk/64/like.png" width="26" align="absmiddle" /> Support & Contact
 
 - **Support Development:** [SociaBuzz Tribe](https://sociabuzz.com/sidzsz/tribe)
-- **Contact / Bug Report:** [sidzzzjago@gmail.com](mailto:sidzzzjago@gmail.com)
+- **Contact / Bug Report:** [sidzzzjago@gmail.com](https://mail.google.com/mail/?view=cm&to=sidzzzjago@gmail.com)
